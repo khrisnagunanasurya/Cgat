@@ -65,9 +65,15 @@ fun FilledActionButton(
     }
 }
 
-/** The second action, outlined on white. */
+/** The second action, outlined on white. [container] and [border] change only for a confirmed state ("Link disalin"). */
 @Composable
-fun OutlinedActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+fun OutlinedActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    container: Color = Color.White,
+    border: Color = Palang.Outline,
+    content: @Composable RowScope.() -> Unit,
+) {
     val source = remember { MutableInteractionSource() }
     val scale by pressScale(source)
     OutlinedButton(
@@ -77,8 +83,8 @@ fun OutlinedActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, con
             .heightIn(min = 56.dp)
             .graphicsLayer { scaleX = scale; scaleY = scale },
         shape = ActionShape,
-        colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White, contentColor = Palang.Ink),
-        border = BorderStroke(1.5.dp, Palang.Outline),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = container, contentColor = Palang.Ink),
+        border = BorderStroke(1.5.dp, border),
         interactionSource = source,
         content = content,
     )
