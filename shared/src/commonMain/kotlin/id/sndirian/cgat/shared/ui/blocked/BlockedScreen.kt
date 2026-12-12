@@ -1,6 +1,8 @@
 package id.sndirian.cgat.shared.ui.blocked
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
@@ -58,7 +61,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The block screen for a host with a broken `xn--` label (TEST-3), the redesign's "Alamat rusak" variant.
- * Nothing on it opens or copies the link (SEC-3). Everything is final and tappable at frame 1; only the sign moves.
+ * Nothing on it opens or copies the link (SEC-3). Everything is tappable at frame 1: the parts rise in by the
+ * motion spec's stagger, the title on the first frame, and the whole entry is over in 320 ms.
  * [onSignSettled] runs once when the sign lands; the host plays the reject haptic there.
  * [signCanPlay] turns true when the window has finished appearing; the sign waits for it, at most a second.
  * shortcut: no address yet, since only an address the engine returned may be drawn (UI-18);
@@ -66,6 +70,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 fun BlockedScreen(onClose: () -> Unit, onSignSettled: () -> Unit = {}, signCanPlay: () -> Boolean = { true }) {
+    val entry = rememberEntryClock()
     Scaffold(containerColor = Palang.Block, contentColor = Color.White) { insets ->
         VerdictLayout(
             insets = insets,
@@ -77,7 +82,9 @@ fun BlockedScreen(onClose: () -> Unit, onSignSettled: () -> Unit = {}, signCanPl
                     verticalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // The sign and the title arrive together, so the warning reads at once.
                         Row(
+                            modifier = Modifier.entry(entry, 0),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
@@ -90,27 +97,33 @@ fun BlockedScreen(onClose: () -> Unit, onSignSettled: () -> Unit = {}, signCanPl
                         }
                         Text(
                             text = stringResource(Res.string.blocked_title),
-                            modifier = Modifier.semantics { heading() },
+                            modifier = Modifier.entry(entry, 0).semantics { heading() },
                             style = MaterialTheme.typography.headlineLarge,
                         )
                         Text(
                             text = stringResource(Res.string.blocked_broken_xn_body),
+                            modifier = Modifier.entry(entry, 1),
                             style = MaterialTheme.typography.bodyLarge,
                             color = Palang.BlockMuted,
                         )
                     }
-                    Text(stringResource(Res.string.blocked_dont_forward), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        text = stringResource(Res.string.blocked_dont_forward),
+                        modifier = Modifier.entry(entry, 2),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
                 }
             },
             actions = {
                 FilledActionButton(
                     text = stringResource(Res.string.action_close),
                     onClick = onClose,
+                    modifier = Modifier.entry(entry, 3),
                     container = Color.White,
                     content = Palang.Block,
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().entry(entry, 3),
                     horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -124,6 +137,31 @@ fun BlockedScreen(onClose: () -> Unit, onSignSettled: () -> Unit = {}, signCanPl
             },
         )
     }
+}
+
+private const val ENTRY_STEP = 40f
+private const val ENTRY_PART = 200f
+private const val ENTRY_END = 3 * ENTRY_STEP + ENTRY_PART // the last part, the buttons, lands at 320 ms
+
+/** One clock for the whole entry, played once per screen; drawn final after a rotation or with animations removed. */
+@Composable
+private fun rememberEntryClock(): Animatable<Float, AnimationVector1D> {
+    var played by rememberSaveable { mutableStateOf(false) }
+    val reduce = LocalReduceMotion.current
+    val clock = remember { Animatable(if (played || reduce) ENTRY_END else 0f) }
+    LaunchedEffect(Unit) {
+        if (played) return@LaunchedEffect
+        played = true
+        clock.animateTo(ENTRY_END, tween(ENTRY_END.toInt(), easing = LinearEasing))
+    }
+    return clock
+}
+
+/** Part [index] rises 8dp and fades in over 200 ms, starting index × 40 ms in. Read at draw time, so no recomposition. */
+private fun Modifier.entry(clock: Animatable<Float, AnimationVector1D>, index: Int) = graphicsLayer {
+    val p = Motion.EaseOut.transform(((clock.value - index * ENTRY_STEP) / ENTRY_PART).coerceIn(0f, 1f))
+    alpha = p
+    translationY = (1f - p) * 8.dp.toPx()
 }
 
 /**
