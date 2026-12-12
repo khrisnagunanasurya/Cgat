@@ -14,7 +14,7 @@
 
 </div>
 
-<p align="center"><img src="docs/assets/how-cgat-works.gif" width="300" alt="A finger taps a link in a chat. Cgat's red block screen appears with the title 'Cgat blocked this link', and no browser opens."></p>
+<p align="center"><img src="docs/assets/how-cgat-works.webp" width="300" alt="A woman on her porch gets an SMS about a bank transaction with the link https://bcа.co.id/blokir, written with a Cyrillic а so it looks like bca.co.id. She taps it, and Cgat's red block screen says 'Cgat blocked this link': its address copies a real site using letters that only look the same. She taps Close and is back in the chat."></p>
 
 > [!WARNING]
 > **Cgat isn't ready to use yet.** It's not on Google Play, and there's no build to download. Today it blocks only one kind of broken web address, and every other link gets the "can't check" warning. Cgat opens no links yet, so please don't make it your default browser.

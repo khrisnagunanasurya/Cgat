@@ -14,7 +14,7 @@
 
 </div>
 
-<p align="center"><img src="docs/assets/how-cgat-works-id.gif" width="300" alt="Jari mengetuk link di chat. Layar blokir merah Cgat muncul dengan judul 'Cgat memblokir link ini', dan nggak ada browser yang terbuka."></p>
+<p align="center"><img src="docs/assets/how-cgat-works-id.webp" width="300" alt="Seorang ibu di teras rumah dapat SMS soal transaksi rekening dengan link https://bcа.co.id/blokir, ditulis pakai huruf а Sirilik jadi kelihatan seperti bca.co.id. Dia mengetuknya, dan layar blokir merah Cgat bilang 'Cgat memblokir link ini': alamatnya meniru situs asli pakai huruf yang cuma kelihatan sama. Dia mengetuk Tutup dan kembali ke chat."></p>
 
 > [!WARNING]
 > **Cgat belum siap dipakai.** Cgat belum ada di Google Play dan belum ada versi yang bisa diunduh. Untuk sekarang Cgat cuma memblokir satu jenis alamat web yang rusak, dan link lainnya dapat peringatan "tidak bisa membaca link". Cgat juga belum membuka link apa pun, jadi jangan jadikan Cgat browser utama dulu ya.
