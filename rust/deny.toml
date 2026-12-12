@@ -1,0 +1,32 @@
+# cargo-deny 0.22.2 (RUST-19). Run from rust/: cargo deny --locked check
+
+[graph]
+targets = ["aarch64-linux-android", "armv7-linux-androideabi", "x86_64-linux-android"]
+
+[advisories]
+# Every advisory fails, not only vulnerabilities: unmaintained and unsound too.
+unmaintained = "all"
+unsound = "all" # the default, "workspace", skips crates we only pull in through url
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+allow-wildcard-paths = true # our own crates, which are never published
+deny = [
+    # No logging in the engine (RUST-6, PRIV-2).
+    { crate = "log" },
+    { crate = "android_logger" },
+    { crate = "tracing" },
+]
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+# Our own crates are MPL-2.0 (LICENSE). A third-party MPL-2.0 crate still needs its own decision.
+exceptions = [
+    { allow = ["MPL-2.0"], crate = "cgat-core" },
+    { allow = ["MPL-2.0"], crate = "cgat-ffi" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

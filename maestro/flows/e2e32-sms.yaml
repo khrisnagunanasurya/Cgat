@@ -1,0 +1,17 @@
+appId: com.google.android.apps.messaging
+name: "E2E-32 A link in an SMS, tapped in Google Messages, reaches Cgat, and Jangan buka returns to the message"
+tags: [router, warning, sms]
+---
+# _tools/e2e.sh first sends an SMS from 555-1234 through the emulator console, so this runs on an emulator only.
+- launchApp # restarts Messages on its conversation list
+# A read-only emulator asks this once per boot.
+- tapOn:
+    text: "Use Messages without an account"
+    optional: true
+- tapOn: "555-1234"
+- tapOn: ".*https://example.com/e2e-32.*"
+- assertVisible: "Cgat tidak bisa membaca link ini"
+- waitForAnimationToEnd
+- takeScreenshot: e2e32-sms
+- tapOn: "Jangan buka"
+- assertVisible: ".*https://example.com/e2e-32.*"

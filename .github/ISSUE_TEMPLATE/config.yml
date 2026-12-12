@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Pertanyaan / Questions
+    url: https://github.com/khrisnagunanasurya/Cgat/discussions/categories/q-a
+    about: Tanya soal Cgat di Discussions. / Ask about Cgat in Discussions.
+  - name: Celah keamanan / Report a vulnerability
+    url: https://github.com/khrisnagunanasurya/Cgat/security/advisories/new
+    about: Laporkan secara privat, jangan di issue publik. / Report it privately, never in a public issue.

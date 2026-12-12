@@ -1,0 +1,69 @@
+*.iml
+.kotlin
+.gradle
+**/build/
+xcuserdata
+!src/**/build/
+local.properties
+.idea
+.DS_Store
+captures
+.externalNativeBuild
+.cxx
+*.xcodeproj/*
+!*.xcodeproj/project.pbxproj
+!*.xcodeproj/xcshareddata/
+!*.xcodeproj/project.xcworkspace/
+!*.xcworkspace/contents.xcworkspacedata
+**/xcshareddata/WorkspaceSettings.xcsettings
+node_modules/
+
+# Heap dumps and traces can hold checked links (NEVER commit)
+*.hprof
+*.perfetto-trace
+*.trace
+
+# Release signing keys (NEVER commit)
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+keystore.properties
+signing.properties
+
+# Blocklist signing material (NEVER commit; only public keys belong in the repo)
+*.pem
+*.p8
+*.secret.*
+
+# Firebase and store credentials (NEVER commit)
+**/google-services.json
+**/GoogleService-Info.plist
+**/*service-account*.json
+gha-creds-*.json
+secrets.properties
+.env
+.env.*
+
+# Built apps copied out of build/
+*.apk
+*.aab
+*.ap_
+
+# Rust engine
+target/
+**/*.rs.bk
+
+# Python bytecode from the corpus scripts
+__pycache__/
+*.pyc
+
+# Claude Code: commit the shared project setup; personal and generated files stay local.
+.claude/*
+!.claude/settings.json
+!.claude/commands/
+!.claude/skills/
+
+# Session notes are kept outside this repository
+brain/

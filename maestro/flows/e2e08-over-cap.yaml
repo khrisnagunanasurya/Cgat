@@ -1,0 +1,7 @@
+appId: id.sndirian.cgat
+name: "E2E-08 A link over the 8 KB cap ends as can't check"
+tags: [router, warning]
+---
+- openLink: ${'https://example.com/' + 'a'.repeat(9000)} # SEC-2
+- assertVisible: "Cgat tidak bisa membaca link ini"
+- assertNotVisible: "(?i).*(tetap buka|buka saja|open anyway).*"

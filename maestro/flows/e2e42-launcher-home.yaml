@@ -1,0 +1,12 @@
+appId: id.sndirian.cgat
+name: "E2E-42 The launcher opens home while a warning waits, and never the warning"
+tags: [router, warning, home]
+---
+- openLink: https://example.com/e2e-42
+- assertVisible: "Cgat tidak bisa membaca link ini"
+- pressKey: Home
+# The warning runs in its own task (taskAffinity ""), so the launcher must open home, not the old warning.
+- launchApp:
+    stopApp: false
+- assertVisible: "Cgat memeriksa link sebelum kamu membukanya."
+- assertNotVisible: "Cgat tidak bisa membaca link ini"

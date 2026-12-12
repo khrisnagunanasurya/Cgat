@@ -1,0 +1,10 @@
+# Only the maintainer can merge. This file requests their review on every pull request
+# and names the paths where a bad change does the most harm.
+*                                         @khrisnagunanasurya
+/.github/                                 @khrisnagunanasurya
+/gradle/libs.versions.toml                @khrisnagunanasurya
+/androidApp/src/main/AndroidManifest.xml  @khrisnagunanasurya
+/androidApp/*.allowlist                   @khrisnagunanasurya
+/rust/crates/                             @khrisnagunanasurya
+/rust/deny.toml                           @khrisnagunanasurya
+/rust/supply-chain/                       @khrisnagunanasurya

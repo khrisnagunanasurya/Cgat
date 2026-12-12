@@ -1,0 +1,6 @@
+appId: id.sndirian.cgat
+name: "E2E-07 An http link goes through the router too"
+tags: [router, warning]
+---
+- openLink: http://example.com/e2e-07
+- assertVisible: "Cgat tidak bisa membaca link ini"

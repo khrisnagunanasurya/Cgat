@@ -1,0 +1,12 @@
+appId: id.sndirian.cgat
+name: "E2E-03 Jangan buka closes the warning"
+tags: [router, warning]
+---
+# Home first, so the tap has a known place to land.
+- launchApp
+- assertVisible: "Cgat memeriksa link sebelum kamu membukanya."
+- openLink: https://example.com/e2e-03
+- assertVisible: "Cgat tidak bisa membaca link ini"
+- tapOn: "Jangan buka"
+- assertVisible: "Cgat memeriksa link sebelum kamu membukanya."
+- assertNotVisible: "Cgat tidak bisa membaca link ini"

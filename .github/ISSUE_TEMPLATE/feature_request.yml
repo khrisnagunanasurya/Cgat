@@ -1,0 +1,28 @@
+name: Usul fitur / Feature request
+description: Usulkan sesuatu yang baru untuk Cgat. / Suggest something new for Cgat.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ide yang masih kasar lebih cocok di [Discussions, kategori Ideas](https://github.com/khrisnagunanasurya/Cgat/discussions/categories/ideas). Cgat memeriksa semuanya di HP dan tidak pernah mengirim link lengkap keluar dari HP (PRIV-1, PRIV-12), jadi usul yang butuh itu tidak akan diterima.
+
+        Rough ideas fit better in [Discussions, Ideas category](https://github.com/khrisnagunanasurya/Cgat/discussions/categories/ideas). Cgat checks everything on the phone and never sends a full link off the phone (PRIV-1, PRIV-12), so ideas that need that won't be accepted.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah apa yang mau diselesaikan? / What problem does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Usulanmu / Your idea
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Cara lain yang sudah kamu pikirkan / Other options you considered
+    validations:
+      required: false

@@ -1,0 +1,549 @@
+# parser.tsv: URL parsing cases for the link-checker engine. Browser-parity corpus, own trick URLs (the web-platform-tests data is vendored separately in wpt/).
+# date: 2026-11-29
+# expect_parse, expect_scheme, expect_host, expect_port and expect_href come from Node v24.19.0 (built-in WHATWG URL parser, node:url URL, with its bundled ada/ICU IDNA), run by scripts/gen_parser.js on each input. Nothing was written from memory.
+# source of inputs: written by hand for this corpus (own work, CC0-1.0, redistributable); source of expectations: Node.js, MIT licence (https://github.com/nodejs/node). WPT cases are in wpt/ under the 3-Clause BSD licence.
+# columns (tab-separated, UTF-8, first non-comment line is the header):
+# id            stable case id, par-NNNN
+# input         the raw string given to the parser. Control, format, separator, private-use, unassigned and variation-selector characters are written as \u{XXXX} (hex code point, at least 4 digits). A backslash is written as itself, except a backslash directly followed by u{ which is written \u{005C}. To decode, replace each \u{HEX} with that code point. Spaces and visible non-ASCII characters (fullwidth letters, Cyrillic, CJK) are kept as is. The empty string is an empty field.
+# expect_parse  ok if new URL(input) succeeds with no base, else failure
+# expect_scheme URL protocol without the colon, lowercase (empty on failure)
+# expect_host   URL hostname: ASCII, punycode included, IPv4 serialised as dotted decimal, IPv6 in brackets (empty on failure or when the URL has no host)
+# expect_port   URL port as a string; empty means no port or the default port for the scheme (empty on failure)
+# expect_href   URL href (empty on failure)
+# expect_engine what the engine does per the plan: check = http or https that parses; refuse = parses with any other scheme (refused before the checks); suspicious = cannot be read, so the verdict is suspicious
+# trick         the parser trick the case exercises
+# note          what the case shows
+# Verifier edits 2026-11-29 (see VERIFICATION.md): Node v24.19.0 disagrees with the vendored WPT files on one class, all-ASCII hosts with an xn-- label that is not valid Punycode or IDNA (8 urltestdata.json objects, 7 toascii.json and 761 IdnaTestV2.json inputs). WPT passes such hosts through lowercased; Node fails. Rows of that class carry "Verifier:" in the note and follow WPT, because the release gate is a 100% match with the WPT cases. Every other row equals Node's output.
+id	input	expect_parse	expect_scheme	expect_host	expect_port	expect_href	expect_engine	trick	note
+par-0001	https://ｂｃａ.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	fullwidth-letters	fullwidth Latin small letters in the label; UTS46 maps to ASCII
+par-0002	https://ＢＣＡ.CO.ID/	ok	https	bca.co.id		https://bca.co.id/	check	fullwidth-letters	fullwidth capitals
+par-0003	ｈｔｔｐｓ://bca.co.id/	failure					suspicious	fullwidth-letters	fullwidth scheme letters are not a scheme
+par-0004	https://ｗｗｗ.ｋｌｉｋｂｃａ.ｃｏｍ/	ok	https	www.klikbca.com		https://www.klikbca.com/	check	fullwidth-letters	whole host fullwidth
+par-0005	https://ｂｃａ.ｃｏ.ｉｄ/ｌｏｇｉｎ	ok	https	bca.co.id		https://bca.co.id/%EF%BD%8C%EF%BD%8F%EF%BD%87%EF%BD%89%EF%BD%8E	check	fullwidth-letters	fullwidth host and path; path letters stay percent-encoded
+par-0006	https://dａna.id/	ok	https	dana.id		https://dana.id/	check	fullwidth-letters	one fullwidth letter in a Latin label
+par-0007	https://１２７.０.０.１/	ok	https	127.0.0.1		https://127.0.0.1/	check	fullwidth-digits	fullwidth digits as IPv4
+par-0008	https://bca２４.co.id/	ok	https	bca24.co.id		https://bca24.co.id/	check	fullwidth-digits	fullwidth digits in a label
+par-0009	https://example.com:８０８０/	failure					suspicious	fullwidth-digits	fullwidth digits in port
+par-0010	https://１９２.１６８.０.１/	ok	https	192.168.0.1		https://192.168.0.1/	check	fullwidth-digits	fullwidth digits, home-network address
+par-0011	https://bca.co.id＠example.com/	failure					suspicious	fullwidth-punct	fullwidth commercial at in authority
+par-0012	https://bca.co.id／login	failure					suspicious	fullwidth-punct	fullwidth solidus after host
+par-0013	https：//bca.co.id/	failure					suspicious	fullwidth-punct	fullwidth colon in scheme
+par-0014	https://bca.co.id：8080/	failure					suspicious	fullwidth-punct	fullwidth colon before port
+par-0015	https://bca.co.id/？a=b＃c	ok	https	bca.co.id		https://bca.co.id/%EF%BC%9Fa=b%EF%BC%83c	check	fullwidth-punct	fullwidth question mark and number sign
+par-0016	https://bca。co。id/	ok	https	bca.co.id		https://bca.co.id/	check	dot-variant	U+3002 as dot between all labels
+par-0017	https://www。klikbca。com/	ok	https	www.klikbca.com		https://www.klikbca.com/	check	dot-variant	U+3002 between labels, www
+par-0018	https://bca.co.id。example.com/	ok	https	bca.co.id.example.com		https://bca.co.id.example.com/	check	dot-variant	U+3002 joins a brand host to an attacker domain
+par-0019	https://bca.co.id。/	ok	https	bca.co.id.		https://bca.co.id./	check	dot-variant	U+3002 as trailing dot
+par-0020	https://bca．co．id/	ok	https	bca.co.id		https://bca.co.id/	check	dot-variant	U+FF0E as dot between all labels
+par-0021	https://www．klikbca．com/	ok	https	www.klikbca.com		https://www.klikbca.com/	check	dot-variant	U+FF0E between labels, www
+par-0022	https://bca.co.id．example.com/	ok	https	bca.co.id.example.com		https://bca.co.id.example.com/	check	dot-variant	U+FF0E joins a brand host to an attacker domain
+par-0023	https://bca.co.id．/	ok	https	bca.co.id.		https://bca.co.id./	check	dot-variant	U+FF0E as trailing dot
+par-0024	https://bca｡co｡id/	ok	https	bca.co.id		https://bca.co.id/	check	dot-variant	U+FF61 as dot between all labels
+par-0025	https://www｡klikbca｡com/	ok	https	www.klikbca.com		https://www.klikbca.com/	check	dot-variant	U+FF61 between labels, www
+par-0026	https://bca.co.id｡example.com/	ok	https	bca.co.id.example.com		https://bca.co.id.example.com/	check	dot-variant	U+FF61 joins a brand host to an attacker domain
+par-0027	https://bca.co.id｡/	ok	https	bca.co.id.		https://bca.co.id./	check	dot-variant	U+FF61 as trailing dot
+par-0028	https://bca․co․id/	failure					suspicious	dot-variant	U+2024 one dot leader
+par-0029	https://bca﹒co﹒id/	failure					suspicious	dot-variant	U+FE52 small full stop
+par-0030	https://bca‥co.id/	failure					suspicious	dot-variant	U+2025 two dot leader
+par-0031	https://bca·co.id/	ok	https	xn--bcaco-sja.id		https://xn--bcaco-sja.id/	check	dot-variant	U+00B7 middle dot
+par-0032	https://bca。co.id。	ok	https	bca.co.id.		https://bca.co.id./	check	dot-variant	mixed ideographic dots, one trailing
+par-0033	https:\\bca.co.id\login	ok	https	bca.co.id		https://bca.co.id/login	check	backslash	backslashes in place of all slashes
+par-0034	https://bca.co.id\login	ok	https	bca.co.id		https://bca.co.id/login	check	backslash	backslash after host ends authority
+par-0035	https:/\bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	backslash	mixed slash and backslash after scheme
+par-0036	https:\/bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	backslash	backslash then slash after scheme
+par-0037	http:\\bca.co.id	ok	http	bca.co.id		http://bca.co.id/	check	backslash	http, backslashes, no path
+par-0038	https://bca.co.id\@example.com/	ok	https	bca.co.id		https://bca.co.id/@example.com/	check	backslash	backslash before @ makes example.com part of the path
+par-0039	https://example.com\@bca.co.id/	ok	https	example.com		https://example.com/@bca.co.id/	check	backslash	backslash before @ ; host is example.com
+par-0040	https://example.com/a\b\c	ok	https	example.com		https://example.com/a/b/c	check	backslash	backslashes inside a special-scheme path become slashes
+par-0041	https://example.com/?q=a\b	ok	https	example.com		https://example.com/?q=a\b	check	backslash	backslash in query stays percent-encoded or literal
+par-0042	ftp:\\example.com\f	ok	ftp	example.com		ftp://example.com/f	refuse	backslash	backslash with ftp, a special scheme
+par-0043	file:\\\C:\Windows	ok	file			file:///C:/Windows	refuse	backslash	backslashes with file scheme
+par-0044	intent:\\scan\	ok	intent			intent:\\scan\	refuse	backslash	backslashes with non-special scheme stay literal
+par-0045	https://bca.co.id@example.com/	ok	https	example.com		https://bca.co.id@example.com/	check	userinfo-decoy	brand as username, real host example.com
+par-0046	https://www.bca.co.id@example.com/login	ok	https	example.com		https://www.bca.co.id@example.com/login	check	userinfo-decoy	www brand as username
+par-0047	https://bca.co.id:secret@example.com/	ok	https	example.com		https://bca.co.id:secret@example.com/	check	userinfo-decoy	brand as username with password
+par-0048	https://bca.co.id:443@example.com/	ok	https	example.com		https://bca.co.id:443@example.com/	check	userinfo-decoy	brand with port-looking password
+par-0049	https://user:pass@bca.co.id/	ok	https	bca.co.id		https://user:pass@bca.co.id/	check	userinfo-decoy	userinfo on a real brand host
+par-0050	https://a@b@example.com/	ok	https	example.com		https://a%40b@example.com/	check	userinfo-decoy	two @, the last one splits
+par-0051	https://a:b:c@example.com/	ok	https	example.com		https://a:b%3Ac@example.com/	check	userinfo-decoy	colons in userinfo
+par-0052	https://@example.com/	ok	https	example.com		https://example.com/	check	userinfo-decoy	empty userinfo
+par-0053	https://:@example.com/	ok	https	example.com		https://example.com/	check	userinfo-decoy	empty username and password
+par-0054	https://user@/	failure					suspicious	userinfo-decoy	userinfo and empty host
+par-0055	https://bca.co.id%40example.com/	failure					suspicious	userinfo-decoy	percent-encoded @ stays in host and is rejected
+par-0056	https://bca.co.id%2540example.com/	failure					suspicious	userinfo-decoy	double-encoded @ in host
+par-0057	https://user%40bca.co.id@example.com/	ok	https	example.com		https://user%40bca.co.id@example.com/	check	userinfo-decoy	encoded @ inside the userinfo
+par-0058	https://bca.co.id@example.com:8080/	ok	https	example.com	8080	https://bca.co.id@example.com:8080/	check	userinfo-decoy	userinfo with port
+par-0059	https://１２７.0.0.1@example.com/	ok	https	example.com		https://%EF%BC%91%EF%BC%92%EF%BC%97.0.0.1@example.com/	check	userinfo-decoy	IP-looking userinfo
+par-0060	https://example.com#@bca.co.id/	ok	https	example.com		https://example.com/#@bca.co.id/	check	userinfo-decoy	@ in fragment is not userinfo
+par-0061	https://example.com?@bca.co.id/	ok	https	example.com		https://example.com/?@bca.co.id/	check	userinfo-decoy	@ in query is not userinfo
+par-0062	https://example.com/@bca.co.id	ok	https	example.com		https://example.com/@bca.co.id	check	userinfo-decoy	@ in path is not userinfo
+par-0063	https://bca.co.id%2F@example.com/	ok	https	example.com		https://bca.co.id%2F@example.com/	check	userinfo-decoy	encoded slash in userinfo
+par-0064	https://%62ca.co.id@example.com/	ok	https	example.com		https://%62ca.co.id@example.com/	check	userinfo-decoy	percent-encoded b in decoy username
+par-0065	http://bca.co.id@ｅxample.com/	ok	http	example.com		http://bca.co.id@example.com/	check	userinfo-decoy	fullwidth letter in real host after @
+par-0066	https://bca.co.id@0x7f.1/	ok	https	127.0.0.1		https://bca.co.id@127.0.0.1/	check	userinfo-decoy	hex IPv4 real host behind decoy
+par-0067	https://bca.co.id@[::1]/	ok	https	[::1]		https://bca.co.id@[::1]/	check	userinfo-decoy	IPv6 real host behind decoy
+par-0068	ftp://bca.co.id@example.com/	ok	ftp	example.com		ftp://bca.co.id@example.com/	refuse	userinfo-decoy	userinfo with ftp
+par-0069	http://2130706433/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-decimal	127.0.0.1 as one decimal number
+par-0070	http://3232235777/	ok	http	192.168.1.1		http://192.168.1.1/	check	ipv4-decimal	192.168.1.1 as one decimal number
+par-0071	http://134744072/	ok	http	8.8.8.8		http://8.8.8.8/	check	ipv4-decimal	8.8.8.8 as one decimal number
+par-0072	http://4294967295/	ok	http	255.255.255.255		http://255.255.255.255/	check	ipv4-decimal	largest 32-bit value
+par-0073	http://4294967296/	failure					suspicious	ipv4-decimal	one past the 32-bit range
+par-0074	http://0/	ok	http	0.0.0.0		http://0.0.0.0/	check	ipv4-decimal	zero
+par-0075	http://0x7f000001/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-hex	127.0.0.1 as one hex number
+par-0076	http://0xC0A80101/	ok	http	192.168.1.1		http://192.168.1.1/	check	ipv4-hex	192.168.1.1, uppercase hex
+par-0077	http://0xc0.0xa8.0x01.0x01/	ok	http	192.168.1.1		http://192.168.1.1/	check	ipv4-hex	dotted hex
+par-0078	http://0x7f.1/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-hex	hex first part, short form
+par-0079	http://0x.0x.0x.0x/	ok	http	0.0.0.0		http://0.0.0.0/	check	ipv4-hex	empty hex parts
+par-0080	http://0X08080808/	ok	http	8.8.8.8		http://8.8.8.8/	check	ipv4-hex	uppercase 0X prefix, 8.8.8.8
+par-0081	http://0xffffffff/	ok	http	255.255.255.255		http://255.255.255.255/	check	ipv4-hex	maximum hex
+par-0082	http://0x100000000/	failure					suspicious	ipv4-hex	hex out of range
+par-0083	http://0xG1.0.0.1/	failure					suspicious	ipv4-hex	invalid hex digit
+par-0084	http://017700000001/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-octal	127.0.0.1 as one octal number
+par-0085	http://0300.0250.0.1/	ok	http	192.168.0.1		http://192.168.0.1/	check	ipv4-octal	dotted octal, 192.168.0.1
+par-0086	http://0177.0.0.1/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-octal	octal first part
+par-0087	http://010.010.010.010/	ok	http	8.8.8.8		http://8.8.8.8/	check	ipv4-octal	octal all parts, 8.8.8.8
+par-0088	http://08.1.1.1/	failure					suspicious	ipv4-octal	08 is not valid octal
+par-0089	http://0128.1.1.1/	failure					suspicious	ipv4-octal	digit 8 in octal part
+par-0090	http://00000000000000000001/	ok	http	0.0.0.1		http://0.0.0.1/	check	ipv4-octal	many leading zeros, one number
+par-0091	http://127.1/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-short	two-part form, 127.0.0.1
+par-0092	http://127.0.1/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-short	three-part form
+par-0093	http://1.2/	ok	http	1.0.0.2		http://1.0.0.2/	check	ipv4-short	two-part form 1.0.0.2
+par-0094	http://1.2.3/	ok	http	1.2.0.3		http://1.2.0.3/	check	ipv4-short	three-part form 1.2.0.3
+par-0095	http://192.168.257/	ok	http	192.168.1.1		http://192.168.1.1/	check	ipv4-short	three-part form with a 16-bit last part
+par-0096	http://10.1/	ok	http	10.0.0.1		http://10.0.0.1/	check	ipv4-short	two-part form, 10.0.0.1
+par-0097	http://1.2.3.4./	ok	http	1.2.3.4		http://1.2.3.4/	check	ipv4-short	trailing dot after IPv4
+par-0098	http://1.2.3.4.5/	failure					suspicious	ipv4-short	five parts is not IPv4
+par-0099	http://1.2.3.256/	failure					suspicious	ipv4-short	last part out of range
+par-0100	http://256.1.1.1/	failure					suspicious	ipv4-short	first part out of range
+par-0101	http://1.2.3.4a/	ok	http	1.2.3.4a		http://1.2.3.4a/	check	ipv4-short	last label starts with digit but is not a number
+par-0102	http://1..2/	failure					suspicious	ipv4-short	empty part in numeric host
+par-0103	http://192.168.1.1/	ok	http	192.168.1.1		http://192.168.1.1/	check	ipv4-plain	ordinary private IPv4
+par-0104	http://10.0.0.1:8080/admin	ok	http	10.0.0.1	8080	http://10.0.0.1:8080/admin	check	ipv4-plain	private IPv4 with port
+par-0105	https://8.8.8.8/	ok	https	8.8.8.8		https://8.8.8.8/	check	ipv4-plain	public IPv4
+par-0106	http://127.0.0.1:3000/	ok	http	127.0.0.1	3000	http://127.0.0.1:3000/	check	ipv4-plain	loopback with port
+par-0107	http://169.254.169.254/latest/meta-data/	ok	http	169.254.169.254		http://169.254.169.254/latest/meta-data/	check	ipv4-plain	link-local metadata address
+par-0108	http://0.0.0.0/	ok	http	0.0.0.0		http://0.0.0.0/	check	ipv4-plain	unspecified address
+par-0109	http://①②⑦.0.0.1/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-unicode	circled digits map to 127
+par-0110	http://１２７。０。０。１/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-unicode	fullwidth digits with ideographic dots
+par-0111	http://١٢٧.0.0.1/	failure					suspicious	ipv4-unicode	Arabic-Indic digits are not mapped to ASCII
+par-0112	http://0x７f.1/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-unicode	fullwidth digit inside hex
+par-0113	http://127.0.0.1。/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-unicode	ideographic trailing dot after IPv4
+par-0114	http://%31%32%37.0.0.1/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-percent	percent-encoded digits form IPv4
+par-0115	http://0x7f%2e0.0.1/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-percent	percent-encoded dot in hex IPv4
+par-0116	http://%30x7f.1/	ok	http	127.0.0.1		http://127.0.0.1/	check	ipv4-percent	percent-encoded 0 of the hex prefix
+par-0117	http://[::1]/	ok	http	[::1]		http://[::1]/	check	ipv6-literal	loopback
+par-0118	http://[0:0:0:0:0:0:0:1]/	ok	http	[::1]		http://[::1]/	check	ipv6-literal	loopback, long form
+par-0119	http://[0000:0000:0000:0000:0000:0000:0000:0001]/	ok	http	[::1]		http://[::1]/	check	ipv6-literal	loopback, zero padded
+par-0120	http://[2001:db8::1]:8080/	ok	http	[2001:db8::1]	8080	http://[2001:db8::1]:8080/	check	ipv6-literal	documentation prefix with port
+par-0121	http://[2001:DB8::A]/	ok	http	[2001:db8::a]		http://[2001:db8::a]/	check	ipv6-literal	uppercase hex digits
+par-0122	http://[2001:0db8:0000:0000:0000:0000:0000:0001]/	ok	http	[2001:db8::1]		http://[2001:db8::1]/	check	ipv6-literal	full form compresses
+par-0123	http://[::ffff:192.168.1.1]/	ok	http	[::ffff:c0a8:101]		http://[::ffff:c0a8:101]/	check	ipv6-literal	IPv4-mapped, dotted tail
+par-0124	http://[::ffff:c0a8:101]/	ok	http	[::ffff:c0a8:101]		http://[::ffff:c0a8:101]/	check	ipv6-literal	IPv4-mapped, hex tail
+par-0125	http://[::127.0.0.1]/	ok	http	[::7f00:1]		http://[::7f00:1]/	check	ipv6-literal	IPv4-compatible form
+par-0126	http://[1:0:0:2:0:0:0:3]/	ok	http	[1:0:0:2::3]		http://[1:0:0:2::3]/	check	ipv6-literal	longest zero run compresses
+par-0127	http://[::]/	ok	http	[::]		http://[::]/	check	ipv6-literal	unspecified
+par-0128	http://[fe80::1]/	ok	http	[fe80::1]		http://[fe80::1]/	check	ipv6-literal	link-local
+par-0129	http://[fe80::1%25eth0]/	failure					suspicious	ipv6-literal	zone id is rejected
+par-0130	http://[::1/	failure					suspicious	ipv6-literal	missing closing bracket
+par-0131	http://::1]/	failure					suspicious	ipv6-literal	missing opening bracket
+par-0132	http://[1:2:3:4:5:6:7:8:9]/	failure					suspicious	ipv6-literal	nine groups
+par-0133	http://[1::2::3]/	failure					suspicious	ipv6-literal	two compressions
+par-0134	http://[12345::1]/	failure					suspicious	ipv6-literal	group longer than 4 digits
+par-0135	http://[::1]foo/	failure					suspicious	ipv6-literal	junk after bracket
+par-0136	http://[::1]:99999/	failure					suspicious	ipv6-literal	bad port after IPv6
+par-0137	http://[v1.x]/	failure					suspicious	ipv6-literal	IPvFuture is rejected
+par-0138	http://[]/	failure					suspicious	ipv6-literal	empty brackets
+par-0139	http://[::ffff:1.2.3.256]/	failure					suspicious	ipv6-literal	bad IPv4 tail
+par-0140	http://[fc00::1]/	ok	http	[fc00::1]		http://[fc00::1]/	check	ipv6-literal	unique local address
+par-0141	https://[2001:db8::1]/login	ok	https	[2001:db8::1]		https://[2001:db8::1]/login	check	ipv6-literal	https IPv6 with path
+par-0142	http://[::１]/	failure					suspicious	ipv6-literal	fullwidth digit in IPv6
+par-0143	https://%62ca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	percent-host	percent-encoded b decodes to bca.co.id
+par-0144	https://bca%2Eco%2Eid/	ok	https	bca.co.id		https://bca.co.id/	check	percent-host	percent-encoded dots
+par-0145	https://%EF%BD%82ca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	percent-host	UTF-8 percent-encoded fullwidth b, mapped after decoding
+par-0146	https://b%63a.co.id:443/	ok	https	bca.co.id		https://bca.co.id/	check	percent-host	percent-encoded c, default port
+par-0147	https://%42CA.CO.ID/	ok	https	bca.co.id		https://bca.co.id/	check	percent-host	percent-encoded capital B
+par-0148	https://bca.co.id%2eexample.com/	ok	https	bca.co.id.example.com		https://bca.co.id.example.com/	check	percent-host	encoded dot joins brand host to attacker domain
+par-0149	https://bca.co.id%00.example.com/	failure					suspicious	percent-host	encoded NUL in host
+par-0150	https://bca.co.id%20.example.com/	failure					suspicious	percent-host	encoded space in host
+par-0151	https://bca.co.id%25.example.com/	failure					suspicious	percent-host	encoded percent in host
+par-0152	https://%zz.example.com/	failure					suspicious	percent-host	invalid percent escape left as is, then rejected
+par-0153	https://bca.co.id%/	failure					suspicious	percent-host	lone percent at end of host
+par-0154	https://bca.co.id%2F.example.com/	failure					suspicious	percent-host	encoded slash in host
+par-0155	https://%C3%9F.de/	ok	https	xn--zca.de		https://xn--zca.de/	check	percent-host	percent-encoded UTF-8 sharp s
+par-0156	https://%E3%80%82.com/	ok	https	..com		https://..com/	check	percent-host	percent-encoded ideographic dot as a label
+par-0157	https://xn%2D%2Dfa-hia.de/	ok	https	xn--fa-hia.de		https://xn--fa-hia.de/	check	percent-host	percent-encoded hyphens in an xn-- label
+par-0158	https://%58N--fa-hia.de/	ok	https	xn--fa-hia.de		https://xn--fa-hia.de/	check	percent-host	percent-encoded X of xn--
+par-0159	https://%e2%80%8d.com/	failure					suspicious	percent-host	percent-encoded zero width joiner
+par-0160	https://bca.co.id/%2e%2e/%2E/x	ok	https	bca.co.id		https://bca.co.id/x	check	percent-host	encoded dots in path are dot segments
+par-0161	https://bca.co.id/a%2Fb	ok	https	bca.co.id		https://bca.co.id/a%2Fb	check	percent-host	encoded slash in path stays encoded
+par-0162	https://bca.co.id/%zz	ok	https	bca.co.id		https://bca.co.id/%zz	check	percent-host	invalid escape in path
+par-0163	https://XN--FA-HIA.DE/	ok	https	xn--fa-hia.de		https://xn--fa-hia.de/	check	xn-case-punycode	uppercase xn-- label, valid punycode
+par-0164	https://Xn--Fa-Hia.de/	ok	https	xn--fa-hia.de		https://xn--fa-hia.de/	check	xn-case-punycode	mixed-case xn-- label
+par-0165	https://xN--fa-hia.de/	ok	https	xn--fa-hia.de		https://xn--fa-hia.de/	check	xn-case-punycode	xN-- prefix
+par-0166	https://xn--fa-hia.de/	ok	https	xn--fa-hia.de		https://xn--fa-hia.de/	check	xn-case-punycode	lowercase reference for ß
+par-0167	https://XN--80AK6AA92E.COM/	ok	https	xn--80ak6aa92e.com		https://xn--80ak6aa92e.com/	check	xn-case-punycode	uppercase xn-- for the well-known Cyrillic apple spoof label
+par-0168	https://xn--80ak6aa92e.com/	ok	https	xn--80ak6aa92e.com		https://xn--80ak6aa92e.com/	check	xn-case-punycode	lowercase of the same label
+par-0169	https://xn--n3h.com/	ok	https	xn--n3h.com		https://xn--n3h.com/	check	xn-case-punycode	valid punycode for a snowman
+par-0170	https://XN--N3H.com/	ok	https	xn--n3h.com		https://xn--n3h.com/	check	xn-case-punycode	uppercase of the same
+par-0171	https://xn--/	ok	https	xn--		https://xn--/	check	xn-case-punycode	bare xn-- label Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0172	https://xn--.com/	ok	https	xn--.com		https://xn--.com/	check	xn-case-punycode	empty punycode payload Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0173	https://xn--a.com/	ok	https	xn--a.com		https://xn--a.com/	check	xn-case-punycode	one-character payload Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0174	https://xn--zzzzzzzzzzzzzzzzzzzz.com/	ok	https	xn--zzzzzzzzzzzzzzzzzzzz.com		https://xn--zzzzzzzzzzzzzzzzzzzz.com/	check	xn-case-punycode	long payload of z characters Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0175	https://xn--bca-.co.id/	ok	https	xn--bca-.co.id		https://xn--bca-.co.id/	check	xn-case-punycode	trailing hyphen in payload Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0176	https://xn--bca.co.id/	ok	https	xn--bca.co.id		https://xn--bca.co.id/	check	xn-case-punycode	ASCII-only payload that is not punycode of anything Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0177	https://xn--ls8h.la/	ok	https	xn--ls8h.la		https://xn--ls8h.la/	check	xn-case-punycode	valid emoji label
+par-0178	https://xn--a-ecp.ru/	ok	https	xn--a-ecp.ru		https://xn--a-ecp.ru/	check	xn-case-punycode	short payload a-ecp Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0179	https://xn--ab-.com/	ok	https	xn--ab-.com		https://xn--ab-.com/	check	xn-case-punycode	invalid trailing delimiter Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0180	https://xn---a.com/	ok	https	xn---a.com		https://xn---a.com/	check	xn-case-punycode	extra hyphens after prefix Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0181	https://xn--0.com/	ok	https	xn--0.com		https://xn--0.com/	check	xn-case-punycode	one-digit payload Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0182	https://xn--ab--cd.com/	ok	https	xn--ab--cd.com		https://xn--ab--cd.com/	check	xn-case-punycode	double hyphen in payload Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0183	https://xn--ecker-rus.de/	ok	https	xn--ecker-rus.de		https://xn--ecker-rus.de/	check	xn-case-punycode	payload ecker-rus Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0184	https://xn--caf-dma.com/	ok	https	xn--caf-dma.com		https://xn--caf-dma.com/	check	xn-case-punycode	valid punycode for café
+par-0185	https://xn--cafe-yvc.com/	ok	https	xn--cafe-yvc.com		https://xn--cafe-yvc.com/	check	xn-case-punycode	payload cafe-yvc Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0186	https://xn--bca-9xa.co.id/	ok	https	xn--bca-9xa.co.id		https://xn--bca-9xa.co.id/	check	xn-case-punycode	plausible-looking payload on a brand label Verifier: Node v24.19.0 returns failure here; the expected values follow the vendored WPT data, which passes an all-ASCII domain through lowercased without validating xn-- labels.
+par-0187	https://www.xn--klikbc-9xa.com/	ok	https	www.xn--klikbc-9xa.com		https://www.xn--klikbc-9xa.com/	check	xn-case-punycode	xn-- label in a subdomain
+par-0188	  https://bca.co.id/  	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	leading and trailing spaces
+par-0189	https://bca.co.id/ 	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	trailing space
+par-0190	 https://bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	leading space
+par-0191	\u{0009}https://bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	leading tab
+par-0192	\u{000A}https://bca.co.id/\u{000A}	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	leading and trailing newline
+par-0193	\u{000D}\u{000A}https://bca.co.id/\u{000D}\u{000A}	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	leading and trailing CRLF
+par-0194	\u{0000}https://bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	leading NUL
+par-0195	https://bca.co.id/\u{0000}	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	trailing NUL
+par-0196	\u{0001}\u{001F}https://bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	leading C0 controls
+par-0197	\u{000B}https://bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	leading vertical tab
+par-0198	\u{000C}https://bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	whitespace-control	leading form feed
+par-0199	\u{007F}https://bca.co.id/	failure					suspicious	whitespace-control	leading DEL is not stripped
+par-0200	\u{0085}https://bca.co.id/	failure					suspicious	whitespace-control	leading NEL (C1) is not stripped
+par-0201	\u{00A0}https://bca.co.id/	failure					suspicious	whitespace-control	leading no-break space
+par-0202	https://bca.co.id/\u{00A0}	ok	https	bca.co.id		https://bca.co.id/%C2%A0	check	whitespace-control	trailing no-break space
+par-0203	\u{3000}https://bca.co.id/	failure					suspicious	whitespace-control	leading ideographic space
+par-0204	\u{200B}https://bca.co.id/	failure					suspicious	whitespace-control	leading zero width space
+par-0205	\u{FEFF}https://bca.co.id/	failure					suspicious	whitespace-control	leading byte order mark
+par-0206	\u{2028}https://bca.co.id/	failure					suspicious	whitespace-control	leading line separator
+par-0207	https://bca.co.id/\u{2029}	ok	https	bca.co.id		https://bca.co.id/%E2%80%A9	check	whitespace-control	trailing paragraph separator
+par-0208	https://bca.co.id/\u{0008}x	ok	https	bca.co.id		https://bca.co.id/%08x	check	whitespace-control	C0 control inside the path
+par-0209	https://bca.co.id/?a=\u{0001}	ok	https	bca.co.id		https://bca.co.id/?a=	check	whitespace-control	C0 control inside the query
+par-0210	https://bca.co.id/#\u{0001}	ok	https	bca.co.id		https://bca.co.id/#	check	whitespace-control	C0 control inside the fragment
+par-0211	https://bca\u{0000}.co.id/	failure					suspicious	whitespace-control	NUL inside the host
+par-0212	https://bca\u{0001}.co.id/	failure					suspicious	whitespace-control	C0 control inside the host
+par-0213	https://bca\u{007F}.co.id/	failure					suspicious	whitespace-control	DEL inside the host
+par-0214	https://bca\u{0085}.co.id/	failure					suspicious	whitespace-control	C1 control inside the host
+par-0215	https://bca\u{00A0}.co.id/	failure					suspicious	whitespace-control	no-break space inside the host
+par-0216	https://bca .co.id/	failure					suspicious	whitespace-control	space inside the host
+par-0217	https://bca.co.id /x	failure					suspicious	whitespace-control	space after the host
+par-0218	https://bca.co.id/a b	ok	https	bca.co.id		https://bca.co.id/a%20b	check	whitespace-control	space inside the path
+par-0219	https://bca.co.id/?q=a b	ok	https	bca.co.id		https://bca.co.id/?q=a%20b	check	whitespace-control	space inside the query
+par-0220	https://bca.co.id/#a b	ok	https	bca.co.id		https://bca.co.id/#a%20b	check	whitespace-control	space inside the fragment
+par-0221	htt\u{0000}ps://bca.co.id/	failure					suspicious	whitespace-control	NUL inside the scheme
+par-0222	ht\u{0009}tps://bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	tab-newline-inside	tab inside the scheme is removed
+par-0223	https:\u{000A}//bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	tab-newline-inside	newline after the colon
+par-0224	https:/\u{0009}/bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	tab-newline-inside	tab between slashes
+par-0225	https://bca\u{0009}.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	tab-newline-inside	tab inside the host
+par-0226	https://bc\u{000A}a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	tab-newline-inside	newline inside the host
+par-0227	https://bca.co\u{000D}.id/	ok	https	bca.co.id		https://bca.co.id/	check	tab-newline-inside	carriage return inside the host
+par-0228	https://bca.co.id\u{0009}/login	ok	https	bca.co.id		https://bca.co.id/login	check	tab-newline-inside	tab between host and path
+par-0229	https://bca.co.id/lo\u{000A}gin	ok	https	bca.co.id		https://bca.co.id/login	check	tab-newline-inside	newline inside the path
+par-0230	https://bca.co.id/?q=\u{0009}a\u{000A}b	ok	https	bca.co.id		https://bca.co.id/?q=ab	check	tab-newline-inside	tab and newline inside the query
+par-0231	https://bca.co.id:8\u{0009}080/	ok	https	bca.co.id	8080	https://bca.co.id:8080/	check	tab-newline-inside	tab inside the port
+par-0232	https://bca.co.id@exa\u{0009}mple.com/	ok	https	example.com		https://bca.co.id@example.com/	check	tab-newline-inside	tab inside the real host behind a decoy
+par-0233	java\u{0009}script:alert(1)	ok	javascript			javascript:alert(1)	refuse	tab-newline-inside	tab turns this into javascript:
+par-0234	java\u{000A}script:alert(1)	ok	javascript			javascript:alert(1)	refuse	tab-newline-inside	newline turns this into javascript:
+par-0235	ja\u{000D}\u{000A}va\u{0009}script:alert(1)	ok	javascript			javascript:alert(1)	refuse	tab-newline-inside	CRLF and tab inside javascript:
+par-0236	da\u{000A}ta:text/html,hi	ok	data			data:text/html,hi	refuse	tab-newline-inside	newline inside data:
+par-0237	https://bca.co.id/\u{2028}x	ok	https	bca.co.id		https://bca.co.id/%E2%80%A8x	check	tab-newline-inside	line separator inside path is not removed
+par-0238	https://bca.co.id/a\u{000B}b	ok	https	bca.co.id		https://bca.co.id/a%0Bb	check	tab-newline-inside	vertical tab inside path is encoded, not removed
+par-0239	http\u{0009}:\u{0009}/\u{0009}/\u{0009}bca.co.id	ok	http	bca.co.id		http://bca.co.id/	check	tab-newline-inside	tab between every token
+par-0240	https:bca.co.id	ok	https	bca.co.id		https://bca.co.id/	check	missing-slashes-malformed	no slashes after https:
+par-0241	http:bca.co.id/login	ok	http	bca.co.id		http://bca.co.id/login	check	missing-slashes-malformed	no slashes after http:
+par-0242	https:/bca.co.id	ok	https	bca.co.id		https://bca.co.id/	check	missing-slashes-malformed	one slash
+par-0243	https:///bca.co.id	ok	https	bca.co.id		https://bca.co.id/	check	missing-slashes-malformed	three slashes
+par-0244	https:////bca.co.id	ok	https	bca.co.id		https://bca.co.id/	check	missing-slashes-malformed	four slashes
+par-0245	https:\\\bca.co.id	ok	https	bca.co.id		https://bca.co.id/	check	missing-slashes-malformed	three backslashes
+par-0246	https://	failure					suspicious	missing-slashes-malformed	nothing after the slashes
+par-0247	https:	failure					suspicious	missing-slashes-malformed	scheme only
+par-0248	http://?q=1	failure					suspicious	missing-slashes-malformed	query but no host
+par-0249	http://#x	failure					suspicious	missing-slashes-malformed	fragment but no host
+par-0250	http://:80/	failure					suspicious	missing-slashes-malformed	port but no host
+par-0251	http:///	failure					suspicious	missing-slashes-malformed	only slashes
+par-0252	//bca.co.id/	failure					suspicious	missing-slashes-malformed	scheme-relative
+par-0253	bca.co.id	failure					suspicious	missing-slashes-malformed	bare domain
+par-0254	www.bca.co.id/login	failure					suspicious	missing-slashes-malformed	bare domain with www and path
+par-0255	/login	failure					suspicious	missing-slashes-malformed	absolute path only
+par-0256	login	failure					suspicious	missing-slashes-malformed	single word
+par-0257		failure					suspicious	missing-slashes-malformed	empty string
+par-0258	   	failure					suspicious	missing-slashes-malformed	spaces only
+par-0259	bca.co.id:8080/login	ok	bca.co.id			bca.co.id:8080/login	refuse	missing-slashes-malformed	host:port with no scheme parses as a scheme named bca.co.id
+par-0260	localhost:3000	ok	localhost			localhost:3000	refuse	missing-slashes-malformed	localhost:port parses as a scheme named localhost
+par-0261	example.com:443	ok	example.com			example.com:443	refuse	missing-slashes-malformed	host:443 parses as scheme example.com
+par-0262	user@bca.co.id	failure					suspicious	missing-slashes-malformed	email-like text
+par-0263	https//bca.co.id	failure					suspicious	missing-slashes-malformed	colon missing
+par-0264	https;//bca.co.id	failure					suspicious	missing-slashes-malformed	semicolon for colon
+par-0265	https:://bca.co.id	failure					suspicious	missing-slashes-malformed	double colon
+par-0266	https://https://bca.co.id/	ok	https	https		https://https//bca.co.id/	check	missing-slashes-malformed	scheme repeated in host position
+par-0267	http://https://bca.co.id/	ok	http	https		http://https//bca.co.id/	check	missing-slashes-malformed	http then https in host position
+par-0268	1http://bca.co.id	failure					suspicious	missing-slashes-malformed	scheme starting with a digit
+par-0269	+http://bca.co.id	failure					suspicious	missing-slashes-malformed	scheme starting with plus
+par-0270	h ttp://bca.co.id	failure					suspicious	missing-slashes-malformed	space inside scheme
+par-0271	http://bca.co.id/\u{0000}	ok	http	bca.co.id		http://bca.co.id/	check	missing-slashes-malformed	trailing NUL after path
+par-0272	HTTP://BCA.CO.ID/	ok	http	bca.co.id		http://bca.co.id/	check	scheme-case	mixed or upper case scheme
+par-0273	HtTpS://bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	scheme-case	mixed or upper case scheme
+par-0274	hTTp://bca.co.id/	ok	http	bca.co.id		http://bca.co.id/	check	scheme-case	mixed or upper case scheme
+par-0275	HTTPS://BCA.CO.ID/LOGIN?A=B#C	ok	https	bca.co.id		https://bca.co.id/LOGIN?A=B#C	check	scheme-case	mixed or upper case scheme
+par-0276	Https://Bca.Co.Id	ok	https	bca.co.id		https://bca.co.id/	check	scheme-case	mixed or upper case scheme
+par-0277	FTP://example.com/	ok	ftp	example.com		ftp://example.com/	refuse	scheme-case	mixed or upper case scheme
+par-0278	JAVASCRIPT:alert(1)	ok	javascript			javascript:alert(1)	refuse	scheme-case	mixed or upper case scheme
+par-0279	JavaScript:alert(1)	ok	javascript			javascript:alert(1)	refuse	scheme-case	mixed or upper case scheme
+par-0280	DATA:text/html,hi	ok	data			data:text/html,hi	refuse	scheme-case	mixed or upper case scheme
+par-0281	FILE:///etc/passwd	ok	file			file:///etc/passwd	refuse	scheme-case	mixed or upper case scheme
+par-0282	INTENT://scan/#Intent;scheme=zxing;end	ok	intent	scan		intent://scan/#Intent;scheme=zxing;end	refuse	scheme-case	mixed or upper case scheme
+par-0283	MARKET://details?id=com.example	ok	market	details		market://details?id=com.example	refuse	scheme-case	mixed or upper case scheme
+par-0284	https://bca.co.id:443/	ok	https	bca.co.id		https://bca.co.id/	check	port	default https port is dropped
+par-0285	http://bca.co.id:80/	ok	http	bca.co.id		http://bca.co.id/	check	port	default http port is dropped
+par-0286	https://bca.co.id:80/	ok	https	bca.co.id	80	https://bca.co.id:80/	check	port	http default on https is kept
+par-0287	http://bca.co.id:443/	ok	http	bca.co.id	443	http://bca.co.id:443/	check	port	https default on http is kept
+par-0288	https://bca.co.id:8443/	ok	https	bca.co.id	8443	https://bca.co.id:8443/	check	port	non-default port
+par-0289	http://bca.co.id:8080/login	ok	http	bca.co.id	8080	http://bca.co.id:8080/login	check	port	non-default port with path
+par-0290	http://bca.co.id:0080/	ok	http	bca.co.id		http://bca.co.id/	check	port	leading zeros reduce to the default port
+par-0291	http://bca.co.id:080/	ok	http	bca.co.id		http://bca.co.id/	check	port	leading zero
+par-0292	http://bca.co.id:0/	ok	http	bca.co.id	0	http://bca.co.id:0/	check	port	port zero
+par-0293	http://bca.co.id:65535/	ok	http	bca.co.id	65535	http://bca.co.id:65535/	check	port	highest port
+par-0294	http://bca.co.id:65536/	failure					suspicious	port	port out of range
+par-0295	http://bca.co.id:99999/	failure					suspicious	port	port far out of range
+par-0296	http://bca.co.id:-1/	failure					suspicious	port	negative port
+par-0297	http://bca.co.id:80a/	failure					suspicious	port	trailing letter in port
+par-0298	http://bca.co.id:/	ok	http	bca.co.id		http://bca.co.id/	check	port	empty port
+par-0299	https://bca.co.id:/login	ok	https	bca.co.id		https://bca.co.id/login	check	port	empty port with path
+par-0300	http://bca.co.id:+80/	failure					suspicious	port	plus sign in port
+par-0301	http://bca.co.id:8080:8080/	failure					suspicious	port	two ports
+par-0302	https://bca.co.id:0443/	ok	https	bca.co.id		https://bca.co.id/	check	port	leading zeros on https default
+par-0303	http://bca.co.id:00000000000000000080/	ok	http	bca.co.id		http://bca.co.id/	check	port	very many leading zeros
+par-0304	ftp://example.com:21/	ok	ftp	example.com		ftp://example.com/	refuse	port	ftp default port
+par-0305	ftp://example.com:2121/	ok	ftp	example.com	2121	ftp://example.com:2121/	refuse	port	ftp non-default port
+par-0306	ws://example.com:80/	ok	ws	example.com		ws://example.com/	refuse	port	ws default port
+par-0307	http://[::1]:80/	ok	http	[::1]		http://[::1]/	check	port	default port after IPv6
+par-0308	https://192.168.1.1:443/	ok	https	192.168.1.1		https://192.168.1.1/	check	port	default port after private IPv4
+par-0309	https://bca.co.id./	ok	https	bca.co.id.		https://bca.co.id./	check	trailing-dot-empty-label	one trailing dot
+par-0310	https://bca.co.id../	ok	https	bca.co.id..		https://bca.co.id../	check	trailing-dot-empty-label	two trailing dots
+par-0311	https://bca.co.id.:443/	ok	https	bca.co.id.		https://bca.co.id./	check	trailing-dot-empty-label	trailing dot with default port
+par-0312	https://.bca.co.id/	ok	https	.bca.co.id		https://.bca.co.id/	check	trailing-dot-empty-label	leading dot
+par-0313	https://./	ok	https	.		https://./	check	trailing-dot-empty-label	single dot host
+par-0314	https://../	ok	https	..		https://../	check	trailing-dot-empty-label	two-dot host
+par-0315	https://bca..co.id/	ok	https	bca..co.id		https://bca..co.id/	check	trailing-dot-empty-label	empty label in the middle
+par-0316	https://bca...co.id/	ok	https	bca...co.id		https://bca...co.id/	check	trailing-dot-empty-label	two empty labels
+par-0317	https://bca.co.id.example.com./	ok	https	bca.co.id.example.com.		https://bca.co.id.example.com./	check	trailing-dot-empty-label	trailing dot on a decoy domain
+par-0318	https://www..bca.co.id/	ok	https	www..bca.co.id		https://www..bca.co.id/	check	trailing-dot-empty-label	empty label after www
+par-0319	https://BCA.CO.ID./	ok	https	bca.co.id.		https://bca.co.id./	check	trailing-dot-empty-label	uppercase with trailing dot
+par-0320	https://bca.co.id.@example.com/	ok	https	example.com		https://bca.co.id.@example.com/	check	trailing-dot-empty-label	trailing dot before userinfo @
+par-0321	https://.com/	ok	https	.com		https://.com/	check	trailing-dot-empty-label	only a dot and a suffix
+par-0322	https://a.b.c.d.e.f.g.h.i.j.k/	ok	https	a.b.c.d.e.f.g.h.i.j.k		https://a.b.c.d.e.f.g.h.i.j.k/	check	trailing-dot-empty-label	many short labels
+par-0323	https://bca。。co.id/	ok	https	bca..co.id		https://bca..co.id/	check	trailing-dot-empty-label	two ideographic dots in a row
+par-0324	https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	ok	https	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com		https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	check	long-label	63-character label, the DNS limit
+par-0325	https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	ok	https	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com		https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	check	long-label	64-character label, one over the DNS limit
+par-0326	https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	ok	https	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com		https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	check	long-label	100-character label
+par-0327	https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	ok	https	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com		https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	check	long-label	255-character label
+par-0328	https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	ok	https	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com		https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	check	long-label	1000-character label
+par-0329	https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/	ok	https	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa		https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/	check	long-label	host of exactly 253 characters
+par-0330	https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/	ok	https	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa		https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/	check	long-label	host of 254 characters
+par-0331	https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/	ok	https	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa		https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/	check	long-label	host of about 319 characters
+par-0332	https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com@example.com/	ok	https	example.com		https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com@example.com/	check	long-label	long label hidden in userinfo
+par-0333	https://bca.co.id/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	ok	https	bca.co.id		https://bca.co.id/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa	check	long-label	2000-character path
+par-0334	https://bca.co.id/?aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=1	ok	https	bca.co.id		https://bca.co.id/?aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa=1	check	long-label	2000-character query key
+par-0335	https://ｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂｂ.com/	ok	https	bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com		https://bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.com/	check	long-label	63 fullwidth letters
+par-0336	https://ßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßßß.de/	ok	https	xn--zcaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.de		https://xn--zcaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.de/	check	long-label	40 sharp-s characters, punycode grows past 63
+par-0337	https://éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.com/	ok	https	xn--9caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com		https://xn--9caaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/	check	long-label	70 accented characters
+par-0338	https://a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a.com/	ok	https	a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a.com		https://a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a-a.com/	check	long-label	many hyphens in one label
+par-0339	https://111111111111111111111111111111.com/	ok	https	111111111111111111111111111111.com		https://111111111111111111111111111111.com/	check	long-label	long run of digits
+par-0340	https://bc\u{200D}a.co.id/	failure					suspicious	zero-width-joiner	ZWJ inside a Latin label
+par-0341	https://\u{200D}bca.co.id/	failure					suspicious	zero-width-joiner	ZWJ at start of a label
+par-0342	https://bca\u{200D}.co.id/	failure					suspicious	zero-width-joiner	ZWJ at end of a label
+par-0343	https://bca.co\u{200D}.id/	failure					suspicious	zero-width-joiner	ZWJ in the suffix
+par-0344	https://\u{200D}.com/	failure					suspicious	zero-width-joiner	ZWJ as a whole label
+par-0345	https://xn--bc-n1a.co.id/	ok	https	xn--bc-n1a.co.id		https://xn--bc-n1a.co.id/	check	zero-width-joiner	punycode label of unknown content
+par-0346	https://bc\u{200C}a.co.id/	failure					suspicious	zero-width-non-joiner	ZWNJ inside a Latin label
+par-0347	https://\u{200C}bca.co.id/	failure					suspicious	zero-width-non-joiner	ZWNJ at start of a label
+par-0348	https://bca\u{200C}.co.id/	failure					suspicious	zero-width-non-joiner	ZWNJ at end of a label
+par-0349	https://bca.co.id/\u{200C}	ok	https	bca.co.id		https://bca.co.id/%E2%80%8C	check	zero-width-non-joiner	ZWNJ in the path
+par-0350	https://نامه\u{200C}ای.ir/	ok	https	xn--mgba3gch31f060k.ir		https://xn--mgba3gch31f060k.ir/	check	zero-width-non-joiner	ZWNJ in a legitimate Persian label (valid joiner context)
+par-0351	https://نامه\u{200D}ای.ir/	failure					suspicious	zero-width-non-joiner	ZWJ in the same Persian label
+par-0352	https://क्\u{200D}ष.in/	ok	https	xn--11b2ezcw70k.in		https://xn--11b2ezcw70k.in/	check	zero-width-non-joiner	ZWJ after a Devanagari virama, valid context
+par-0353	https://क्\u{200C}ष.in/	ok	https	xn--11b2ezcs70k.in		https://xn--11b2ezcs70k.in/	check	zero-width-non-joiner	ZWNJ after a Devanagari virama, valid context
+par-0354	https://bc\u{00AD}a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	soft-hyphen	soft hyphen inside a label is dropped
+par-0355	https://\u{00AD}bca.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	soft-hyphen	soft hyphen at start
+par-0356	https://bca\u{00AD}.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	soft-hyphen	soft hyphen at end
+par-0357	https://b\u{00AD}c\u{00AD}a\u{00AD}.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	soft-hyphen	several soft hyphens
+par-0358	https://bca.co.id/\u{00AD}	ok	https	bca.co.id		https://bca.co.id/%C2%AD	check	soft-hyphen	soft hyphen in the path
+par-0359	https://bca.co.id\u{00AD}@example.com/	ok	https	example.com		https://bca.co.id%C2%AD@example.com/	check	soft-hyphen	soft hyphen next to a decoy @
+par-0360	https://\u{00AD}.com/	ok	https	.com		https://.com/	check	soft-hyphen	soft hyphen as a whole label
+par-0361	https://bc\u{200B}a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	invisible-other	zero width space inside the label
+par-0362	https://bc\u{2060}a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	invisible-other	word joiner inside the label
+par-0363	https://bc\u{FEFF}a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	invisible-other	byte order mark inside the label
+par-0364	https://bc\u{2062}a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	invisible-other	invisible times inside the label
+par-0365	https://bc\u{180E}a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	invisible-other	Mongolian vowel separator inside the label
+par-0366	https://bc͏a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	invisible-other	combining grapheme joiner inside the label
+par-0367	https://bc\u{FE0F}a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	invisible-other	variation selector-16 inside the label
+par-0368	https://bcㅤa.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	invisible-other	Hangul filler inside the label
+par-0369	https://bc឴a.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	invisible-other	Khmer inherent vowel inside the label
+par-0370	https://bc\u{E0041}a.co.id/	failure					suspicious	invisible-other	tag character inside the label
+par-0371	https://bc⠀a.co.id/	ok	https	xn--bca-z96a.co.id		https://xn--bca-z96a.co.id/	check	invisible-other	Braille blank inside the label
+par-0372	https://bcـa.co.id/	failure					suspicious	invisible-other	Arabic tatweel inside the label
+par-0373	https://bća.co.id/	ok	https	xn--ba-vla.co.id		https://xn--ba-vla.co.id/	check	invisible-other	combining acute accent on c
+par-0374	https://bca.co.id/\u{200B}	ok	https	bca.co.id		https://bca.co.id/%E2%80%8B	check	invisible-other	zero width space in the path
+par-0375	https://bca\u{202E}.co.id/	failure					suspicious	bidi-control	right-to-left override at end of label
+par-0376	https://\u{202E}bca.co.id/	failure					suspicious	bidi-control	right-to-left override at start
+par-0377	https://bca.co.id/\u{202E}fdp.exe	ok	https	bca.co.id		https://bca.co.id/%E2%80%AEfdp.exe	check	bidi-control	RLO in path before a file name
+par-0378	https://bca\u{202D}.co.id/	failure					suspicious	bidi-control	left-to-right override
+par-0379	https://bca\u{202A}.co.id/	failure					suspicious	bidi-control	left-to-right embedding
+par-0380	https://bca\u{202B}.co.id/	failure					suspicious	bidi-control	right-to-left embedding
+par-0381	https://bca\u{202C}.co.id/	failure					suspicious	bidi-control	pop directional formatting
+par-0382	https://bca\u{2066}.co.id/	failure					suspicious	bidi-control	left-to-right isolate
+par-0383	https://bca\u{2067}.co.id/	failure					suspicious	bidi-control	right-to-left isolate
+par-0384	https://bca\u{2069}.co.id/	failure					suspicious	bidi-control	pop directional isolate
+par-0385	https://bca\u{200E}.co.id/	failure					suspicious	bidi-control	left-to-right mark
+par-0386	https://bca\u{200F}.co.id/	failure					suspicious	bidi-control	right-to-left mark
+par-0387	https://bca.co.id\u{202E}@example.com/	ok	https	example.com		https://bca.co.id%E2%80%AE@example.com/	check	bidi-control	RLO next to a decoy @
+par-0388	https://אbca.co.id/	failure					suspicious	bidi-control	Hebrew letter before Latin in one label (bidi rule)
+par-0389	https://אב.com/	ok	https	xn--4dbc.com		https://xn--4dbc.com/	check	bidi-control	all-Hebrew label
+par-0390	https://אב1.com/	ok	https	xn--1-zhcd.com		https://xn--1-zhcd.com/	check	bidi-control	Hebrew label ending in a digit
+par-0391	https://aא.com/	failure					suspicious	bidi-control	Latin then Hebrew in one label (bidi rule) Engine run 2026-12-03: Node v24.19.0 returns ok here; the URL Standard runs ToASCII with CheckBidi true, and a label that starts with a Latin letter may not hold a Hebrew one (RFC 5893 rule 5), so the expected values are failure, as for par-0388.
+par-0392	https://اب.com/	ok	https	xn--mgbc.com		https://xn--mgbc.com/	check	bidi-control	all-Arabic label
+par-0393	https://faß.de/	ok	https	xn--fa-hia.de		https://xn--fa-hia.de/	check	deviation-chars	ß is kept under non-transitional processing
+par-0394	https://fass.de/	ok	https	fass.de		https://fass.de/	check	deviation-chars	reference: ASCII ss
+par-0395	https://FASS.de/	ok	https	fass.de		https://fass.de/	check	deviation-chars	uppercase SS, differs from ß
+par-0396	https://FAẞ.de/	ok	https	xn--fa-hia.de		https://xn--fa-hia.de/	check	deviation-chars	capital sharp s maps to ß
+par-0397	https://βόλος.com/	ok	https	xn--nxasmm1c.com		https://xn--nxasmm1c.com/	check	deviation-chars	final sigma ς is kept
+par-0398	https://βόλοσ.com/	ok	https	xn--nxasmq6b.com		https://xn--nxasmq6b.com/	check	deviation-chars	ordinary sigma σ, differs from ς
+par-0399	https://ΒΌΛΟΣ.com/	ok	https	xn--nxasmq6b.com		https://xn--nxasmq6b.com/	check	deviation-chars	capital Σ at the end of a word
+par-0400	https://ΟΔΥΣΣΕΎΣ.gr/	ok	https	xn--pxac2arabk1e.gr		https://xn--pxac2arabk1e.gr/	check	deviation-chars	capital sigma at end, as in the UTS46 examples
+par-0401	https://ςbca.co.id/	ok	https	xn--bca-lzc.co.id		https://xn--bca-lzc.co.id/	check	deviation-chars	ς at the start of a label
+par-0402	https://bcaς.co.id/	ok	https	xn--bca-ozc.co.id		https://xn--bca-ozc.co.id/	check	deviation-chars	ς at the end of a Latin label
+par-0403	https://bcaß.co.id/	ok	https	xn--bca-7ka.co.id		https://xn--bca-7ka.co.id/	check	deviation-chars	ß at the end of a Latin label
+par-0404	https://ßbca.co.id/	ok	https	xn--bca-4ka.co.id		https://xn--bca-4ka.co.id/	check	deviation-chars	ß at the start of a Latin label
+par-0405	https://bßa.co.id/	ok	https	xn--ba-gia.co.id		https://xn--ba-gia.co.id/	check	deviation-chars	ß inside a Latin label
+par-0406	https://ß.co.id/	ok	https	xn--zca.co.id		https://xn--zca.co.id/	check	deviation-chars	ß as a whole label
+par-0407	https://ς.com/	ok	https	xn--3xa.com		https://xn--3xa.com/	check	deviation-chars	ς as a whole label
+par-0408	https://straße.example/	ok	https	xn--strae-oqa.example		https://xn--strae-oqa.example/	check	deviation-chars	common German word with ß
+par-0409	https://strasse.example/	ok	https	strasse.example		https://strasse.example/	check	deviation-chars	reference for straße
+par-0410	https://faß.de:8080/x	ok	https	xn--fa-hia.de	8080	https://xn--fa-hia.de:8080/x	check	deviation-chars	deviation character with port and path
+par-0411	https://ß\u{00AD}s.de/	ok	https	xn--s-pfa.de		https://xn--s-pfa.de/	check	deviation-chars	ß next to a soft hyphen
+par-0412	https://faß\u{200C}.de/	failure					suspicious	deviation-chars	ß next to a ZWNJ
+par-0413	https://bcа.co.id/	ok	https	xn--bc-8kc.co.id		https://xn--bc-8kc.co.id/	check	idn-homoglyph-chars	Cyrillic а (U+0430) replaces the Latin a
+par-0414	https://bсa.co.id/	ok	https	xn--ba-omc.co.id		https://xn--ba-omc.co.id/	check	idn-homoglyph-chars	Cyrillic с (U+0441) replaces the Latin c
+par-0415	https://bcα.co.id/	ok	https	xn--bc-d9b.co.id		https://xn--bc-d9b.co.id/	check	idn-homoglyph-chars	Greek α (U+03B1) replaces the Latin a
+par-0416	https://dаnа.id/	ok	https	xn--dn-7kcb.id		https://xn--dn-7kcb.id/	check	idn-homoglyph-chars	two Cyrillic а in dana
+par-0417	https://оvо.id/	ok	https	xn--v-0tbb.id		https://xn--v-0tbb.id/	check	idn-homoglyph-chars	Cyrillic о (U+043E) twice in ovo
+par-0418	https://ΟVΟ.id/	ok	https	xn--v-rmbb.id		https://xn--v-rmbb.id/	check	idn-homoglyph-chars	Greek capital omicron twice
+par-0419	https://аррӏе.com/	ok	https	xn--80ak6aa92e.com		https://xn--80ak6aa92e.com/	check	idn-homoglyph-chars	whole-script Cyrillic spoof of a well-known brand
+par-0420	https://пример.рф/	ok	https	xn--e1afmkfd.xn--p1ai		https://xn--e1afmkfd.xn--p1ai/	check	idn-homoglyph-chars	legitimate all-Cyrillic domain
+par-0421	https://例え.jp/	ok	https	xn--r8jz45g.jp		https://xn--r8jz45g.jp/	check	idn-homoglyph-chars	legitimate Japanese domain
+par-0422	https://中文.中国/	ok	https	xn--fiq228c.xn--fiqs8s		https://xn--fiq228c.xn--fiqs8s/	check	idn-homoglyph-chars	legitimate Chinese domain with Chinese suffix
+par-0423	https://bücher.de/	ok	https	xn--bcher-kva.de		https://xn--bcher-kva.de/	check	idn-homoglyph-chars	legitimate German umlaut domain
+par-0424	https://café.fr/	ok	https	xn--caf-dma.fr		https://xn--caf-dma.fr/	check	idn-homoglyph-chars	legitimate accented Latin domain
+par-0425	https://İstanbul.com/	ok	https	xn--istanbul-o0e.com		https://xn--istanbul-o0e.com/	check	idn-homoglyph-chars	capital dotted I lowercases to i + combining dot
+par-0426	https://ı.com/	ok	https	xn--cfa.com		https://xn--cfa.com/	check	idn-homoglyph-chars	dotless i
+par-0427	https://ⓑⓒⓐ.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	idn-homoglyph-chars	circled letters map to ASCII
+par-0428	https://𝐛𝐜𝐚.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	idn-homoglyph-chars	mathematical bold letters map to ASCII
+par-0429	https://ᵇᶜᵃ.co.id/	ok	https	bca.co.id		https://bca.co.id/	check	idn-homoglyph-chars	modifier letters map to ASCII
+par-0430	https://bca™.co.id/	ok	https	bcatm.co.id		https://bcatm.co.id/	check	idn-homoglyph-chars	trademark sign maps to tm
+par-0431	https://bca½.co.id/	ok	https	xn--bca12-g33b.co.id		https://xn--bca12-g33b.co.id/	check	idn-homoglyph-chars	vulgar fraction
+par-0432	https://bca.co.id/€	ok	https	bca.co.id		https://bca.co.id/%E2%82%AC	check	idn-homoglyph-chars	non-ASCII in path is percent-encoded
+par-0433	https://bca.co.id/?q=é	ok	https	bca.co.id		https://bca.co.id/?q=%C3%A9	check	idn-homoglyph-chars	non-ASCII in query is percent-encoded
+par-0434	https://bca.co.id/#é	ok	https	bca.co.id		https://bca.co.id/#%C3%A9	check	idn-homoglyph-chars	non-ASCII in fragment is percent-encoded
+par-0435	https://bca_.co.id/	ok	https	bca_.co.id		https://bca_.co.id/	check	idn-homoglyph-chars	underscore in host
+par-0436	https://bca!.co.id/	ok	https	bca!.co.id		https://bca!.co.id/	check	idn-homoglyph-chars	exclamation mark in host
+par-0437	https://-bca.co.id/	ok	https	-bca.co.id		https://-bca.co.id/	check	idn-homoglyph-chars	leading hyphen in label
+par-0438	https://bca-.co.id/	ok	https	bca-.co.id		https://bca-.co.id/	check	idn-homoglyph-chars	trailing hyphen in label
+par-0439	https://bc--a.co.id/	ok	https	bc--a.co.id		https://bc--a.co.id/	check	idn-homoglyph-chars	double hyphen at positions 3 and 4 is not xn--
+par-0440	https://ab--c.co.id/	ok	https	ab--c.co.id		https://ab--c.co.id/	check	idn-homoglyph-chars	double hyphen at positions 3 and 4
+par-0441	https://BCA.co.ID/	ok	https	bca.co.id		https://bca.co.id/	check	idn-homoglyph-chars	uppercase host lowercases
+par-0442	https://www.BCA.co.id/	ok	https	www.bca.co.id		https://www.bca.co.id/	check	idn-homoglyph-chars	mixed case with www
+par-0443	https://bca.co.id/Login?A=B#C	ok	https	bca.co.id		https://bca.co.id/Login?A=B#C	check	idn-homoglyph-chars	case in path, query and fragment is kept
+par-0444	https://bca<.co.id/	failure					suspicious	idn-homoglyph-chars	less-than in host
+par-0445	https://bca>.co.id/	failure					suspicious	idn-homoglyph-chars	greater-than in host
+par-0446	https://bca^.co.id/	failure					suspicious	idn-homoglyph-chars	caret in host
+par-0447	https://bca|.co.id/	failure					suspicious	idn-homoglyph-chars	pipe in host
+par-0448	https://bca[.co.id/	failure					suspicious	idn-homoglyph-chars	bracket in host
+par-0449	https://bca{.co.id/	ok	https	bca{.co.id		https://bca{.co.id/	check	idn-homoglyph-chars	brace in host
+par-0450	https://bca".co.id/	ok	https	bca".co.id		https://bca".co.id/	check	idn-homoglyph-chars	double quote in host
+par-0451	https://bca`.co.id/	ok	https	bca`.co.id		https://bca`.co.id/	check	idn-homoglyph-chars	backtick in host
+par-0452	https://bca.co.id	ok	https	bca.co.id		https://bca.co.id/	check	path-query-fragment	no path
+par-0453	https://bca.co.id/a/../b	ok	https	bca.co.id		https://bca.co.id/b	check	path-query-fragment	dot-dot segment
+par-0454	https://bca.co.id/a/./b	ok	https	bca.co.id		https://bca.co.id/a/b	check	path-query-fragment	dot segment
+par-0455	https://bca.co.id//a//b	ok	https	bca.co.id		https://bca.co.id//a//b	check	path-query-fragment	repeated slashes
+par-0456	https://bca.co.id/a?b=c&d=e#f	ok	https	bca.co.id		https://bca.co.id/a?b=c&d=e#f	check	path-query-fragment	query and fragment
+par-0457	https://bca.co.id?x=1	ok	https	bca.co.id		https://bca.co.id/?x=1	check	path-query-fragment	query with no path
+par-0458	https://bca.co.id#x	ok	https	bca.co.id		https://bca.co.id/#x	check	path-query-fragment	fragment with no path
+par-0459	https://bca.co.id/a#b#c	ok	https	bca.co.id		https://bca.co.id/a#b#c	check	path-query-fragment	two number signs
+par-0460	https://bca.co.id/a?b?c	ok	https	bca.co.id		https://bca.co.id/a?b?c	check	path-query-fragment	two question marks
+par-0461	https://bca.co.id/\..\x	ok	https	bca.co.id		https://bca.co.id/x	check	path-query-fragment	backslash dot-dot
+par-0462	https://bca.co.id/%7Euser	ok	https	bca.co.id		https://bca.co.id/%7Euser	check	path-query-fragment	encoded tilde in path
+par-0463	https://bca.co.id/a%20b	ok	https	bca.co.id		https://bca.co.id/a%20b	check	path-query-fragment	encoded space in path
+par-0464	https://bca.co.id/?redirect=https://example.com	ok	https	bca.co.id		https://bca.co.id/?redirect=https://example.com	check	path-query-fragment	URL inside the query
+par-0465	https://bca.co.id/redirect?u=https%3A%2F%2Fexample.com	ok	https	bca.co.id		https://bca.co.id/redirect?u=https%3A%2F%2Fexample.com	check	path-query-fragment	encoded URL inside the query
+par-0466	https://bca.co.id/'"<>`{}	ok	https	bca.co.id		https://bca.co.id/'%22%3C%3E%60%7B%7D	check	path-query-fragment	characters the path encodes
+par-0467	intent://scan/#Intent;scheme=zxing;package=com.google.zxing.client.android;end	ok	intent	scan		intent://scan/#Intent;scheme=zxing;package=com.google.zxing.client.android;end	refuse	non-http-scheme	intent with host, as Android emits
+par-0468	intent:#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fexample.com;end	ok	intent			intent:#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fexample.com;end	refuse	non-http-scheme	intent with fallback URL
+par-0469	intent://bca.co.id/#Intent;scheme=https;end	ok	intent	bca.co.id		intent://bca.co.id/#Intent;scheme=https;end	refuse	non-http-scheme	intent whose host is a brand
+par-0470	intent:https://bca.co.id#Intent;end	ok	intent			intent:https://bca.co.id#Intent;end	refuse	non-http-scheme	intent carrying an https URL
+par-0471	intent://	ok	intent			intent://	refuse	non-http-scheme	empty intent
+par-0472	market://details?id=com.example.app	ok	market	details		market://details?id=com.example.app	refuse	non-http-scheme	market details
+par-0473	market://search?q=pname:com.example	ok	market	search		market://search?q=pname:com.example	refuse	non-http-scheme	market search
+par-0474	market:details?id=com.example.app	ok	market			market:details?id=com.example.app	refuse	non-http-scheme	market without slashes
+par-0475	javascript:alert(1)	ok	javascript			javascript:alert(1)	refuse	non-http-scheme	javascript
+par-0476	javascript://bca.co.id/%0Aalert(1)	ok	javascript	bca.co.id		javascript://bca.co.id/%0Aalert(1)	refuse	non-http-scheme	javascript with a comment and newline
+par-0477	javascript:void(0)	ok	javascript			javascript:void(0)	refuse	non-http-scheme	javascript void
+par-0478	javascript:https://bca.co.id	ok	javascript			javascript:https://bca.co.id	refuse	non-http-scheme	javascript carrying a URL
+par-0479	 javascript:alert(1)	ok	javascript			javascript:alert(1)	refuse	non-http-scheme	leading space before javascript
+par-0480	\u{0000}javascript:alert(1)	ok	javascript			javascript:alert(1)	refuse	non-http-scheme	leading NUL before javascript
+par-0481	data:text/html,<script>alert(1)</script>	ok	data			data:text/html,<script>alert(1)</script>	refuse	non-http-scheme	data html
+par-0482	data:text/html;base64,PGgxPmhpPC9oMT4=	ok	data			data:text/html;base64,PGgxPmhpPC9oMT4=	refuse	non-http-scheme	data base64
+par-0483	data:,hello	ok	data			data:,hello	refuse	non-http-scheme	data plain
+par-0484	data:application/vnd.android.package-archive;base64,AAAA	ok	data			data:application/vnd.android.package-archive;base64,AAAA	refuse	non-http-scheme	data carrying an APK media type
+par-0485	file:///etc/passwd	ok	file			file:///etc/passwd	refuse	non-http-scheme	file absolute
+par-0486	file://localhost/etc/passwd	ok	file			file:///etc/passwd	refuse	non-http-scheme	file localhost
+par-0487	file://bca.co.id/share	ok	file	bca.co.id		file://bca.co.id/share	refuse	non-http-scheme	file with a brand host
+par-0488	file:///C:/Windows/win.ini	ok	file			file:///C:/Windows/win.ini	refuse	non-http-scheme	file drive path
+par-0489	file:C:\Windows\win.ini	ok	file			file:///C:/Windows/win.ini	refuse	non-http-scheme	file with backslashes
+par-0490	file:///sdcard/Download/a.apk	ok	file			file:///sdcard/Download/a.apk	refuse	non-http-scheme	file APK on shared storage
+par-0491	content://com.android.providers.media.documents/document/image%3A1	ok	content	com.android.providers.media.documents		content://com.android.providers.media.documents/document/image%3A1	refuse	non-http-scheme	content provider
+par-0492	content://media/external/file/1	ok	content	media		content://media/external/file/1	refuse	non-http-scheme	content media
+par-0493	content://bca.co.id/x	ok	content	bca.co.id		content://bca.co.id/x	refuse	non-http-scheme	content with a brand host
+par-0494	ftp://example.com/file.txt	ok	ftp	example.com		ftp://example.com/file.txt	refuse	non-http-scheme	ftp
+par-0495	ftp://user:pass@example.com/	ok	ftp	example.com		ftp://user:pass@example.com/	refuse	non-http-scheme	ftp with credentials
+par-0496	ftp://bca.co.id/	ok	ftp	bca.co.id		ftp://bca.co.id/	refuse	non-http-scheme	ftp with a brand host
+par-0497	ftps://example.com/	ok	ftps	example.com		ftps://example.com/	refuse	non-http-scheme	ftps is not special
+par-0498	mailto:someone@example.com	ok	mailto			mailto:someone@example.com	refuse	non-http-scheme	mailto
+par-0499	tel:+628123456789	ok	tel			tel:+628123456789	refuse	non-http-scheme	tel
+par-0500	sms:+628123456789?body=hi	ok	sms			sms:+628123456789?body=hi	refuse	non-http-scheme	sms
+par-0501	whatsapp://send?phone=628123456789	ok	whatsapp	send		whatsapp://send?phone=628123456789	refuse	non-http-scheme	whatsapp deep link
+par-0502	tg://resolve?domain=example	ok	tg	resolve		tg://resolve?domain=example	refuse	non-http-scheme	telegram deep link
+par-0503	about:blank	ok	about			about:blank	refuse	non-http-scheme	about blank
+par-0504	blob:https://example.com/550e8400-e29b-41d4-a716-446655440000	ok	blob			blob:https://example.com/550e8400-e29b-41d4-a716-446655440000	refuse	non-http-scheme	blob
+par-0505	ws://example.com/socket	ok	ws	example.com		ws://example.com/socket	refuse	non-http-scheme	ws is special
+par-0506	wss://example.com/socket	ok	wss	example.com		wss://example.com/socket	refuse	non-http-scheme	wss is special
+par-0507	view-source:https://bca.co.id/	ok	view-source			view-source:https://bca.co.id/	refuse	non-http-scheme	view-source wrapping https
+par-0508	jar:https://example.com/a.jar!/	ok	jar			jar:https://example.com/a.jar!/	refuse	non-http-scheme	jar wrapping https
+par-0509	chrome://settings	ok	chrome	settings		chrome://settings	refuse	non-http-scheme	chrome internal
+par-0510	http-bca://example.com/	ok	http-bca	example.com		http-bca://example.com/	refuse	non-http-scheme	scheme containing a dash
+par-0511	h+ttp://example.com/	ok	h+ttp	example.com		h+ttp://example.com/	refuse	non-http-scheme	scheme containing a plus
+par-0512	https.bca://example.com/	ok	https.bca	example.com		https.bca://example.com/	refuse	non-http-scheme	scheme containing a dot
+par-0513	http://bca.co.id.example.com/	ok	http	bca.co.id.example.com		http://bca.co.id.example.com/	check	decoy-and-misc	brand as subdomain of another domain
+par-0514	https://bca.co.id.verifikasi-akun.xyz/	ok	https	bca.co.id.verifikasi-akun.xyz		https://bca.co.id.verifikasi-akun.xyz/	check	decoy-and-misc	the plan example
+par-0515	https://www.bca.co.id/	ok	https	www.bca.co.id		https://www.bca.co.id/	check	decoy-and-misc	real brand with www
+par-0516	https://m.klikbca.com/	ok	https	m.klikbca.com		https://m.klikbca.com/	check	decoy-and-misc	real brand mobile subdomain
+par-0517	https://bca-co-id.example.com/	ok	https	bca-co-id.example.com		https://bca-co-id.example.com/	check	decoy-and-misc	hyphenated brand
+par-0518	https://example.com/bca.co.id	ok	https	example.com		https://example.com/bca.co.id	check	decoy-and-misc	brand in the path
+par-0519	https://example.com/?u=bca.co.id	ok	https	example.com		https://example.com/?u=bca.co.id	check	decoy-and-misc	brand in the query
+par-0520	https://example.com/#bca.co.id	ok	https	example.com		https://example.com/#bca.co.id	check	decoy-and-misc	brand in the fragment
+par-0521	https://web.app/	ok	https	web.app		https://web.app/	check	decoy-and-misc	public suffix as a host
+par-0522	https://xyz/	ok	https	xyz		https://xyz/	check	decoy-and-misc	single-label host
+par-0523	https://localhost/	ok	https	localhost		https://localhost/	check	decoy-and-misc	localhost
+par-0524	https://LOCALHOST:8443/	ok	https	localhost	8443	https://localhost:8443/	check	decoy-and-misc	localhost uppercase with port
+par-0525	https://a/	ok	https	a		https://a/	check	decoy-and-misc	one-letter host
+par-0526	https://bca.co.id.。/	ok	https	bca.co.id..		https://bca.co.id../	check	decoy-and-misc	dot then ideographic dot
+par-0527	https://bit.ly/3abcDEF	ok	https	bit.ly		https://bit.ly/3abcDEF	check	decoy-and-misc	short link
+par-0528	https://s.id/abc	ok	https	s.id		https://s.id/abc	check	decoy-and-misc	Indonesian short link
+par-0529	http://abc.ngrok-free.app/	ok	http	abc.ngrok-free.app		http://abc.ngrok-free.app/	check	decoy-and-misc	tunnel host
+par-0530	https://example.com/app.apk	ok	https	example.com		https://example.com/app.apk	check	decoy-and-misc	APK link
+par-0531	https://example.com/app.apk?x=1#y	ok	https	example.com		https://example.com/app.apk?x=1#y	check	decoy-and-misc	APK link with query and fragment
+par-0532	https://play.google.com/store/apps/details?id=com.example.app	ok	https	play.google.com		https://play.google.com/store/apps/details?id=com.example.app	check	decoy-and-misc	app store link

@@ -1,0 +1,14 @@
+appId: id.sndirian.cgat
+name: "E2E-05 Turning the phone keeps the warning and its link"
+tags: [router, warning]
+onFlowComplete:
+  - setOrientation: PORTRAIT
+---
+- openLink: https://example.com/e2e-05
+- assertVisible: "Cgat tidak bisa membaca link ini"
+- setOrientation: LANDSCAPE_LEFT
+- waitForAnimationToEnd # setOrientation returns before the window has turned
+- assertVisible: "Cgat tidak bisa membaca link ini"
+# Salin link shows only while the ViewModel still holds the link (PRIV-1, LEAK-7).
+- scrollUntilVisible:
+    element: "Salin link"

@@ -1,0 +1,107 @@
+# brands-seed.tsv - protected Indonesian brands and the real domains that must never be flagged.
+# Date: 2026-11-29
+# Sources: each row's evidence_url. Own sites and Google Play listings were fetched on 2026-11-29. Licence: facts about domain ownership gathered from the brands' and government bodies' own public pages; no page text is copied beyond a short title. Redistributable as a list of domains.
+# Regulator pages (OJK, Bank Indonesia, Komdigi) blocked or failed automated fetching, so no regulator directory was used for banks, e-wallets and others. Government (.go.id) rows use the government body's own page.
+# Columns (tab-separated):
+#   id            stable id, brand-0001 upward
+#   brand         brand name
+#   sector        bank, e-wallet, marketplace, courier, telco, government, utility, travel or family
+#   domain        one registrable domain, or TBD for family brands. Four government rows give a service host under a registrable domain that has its own row (coretaxdjp.pajak.go.id, cekbansos.kemensos.go.id, dukcapil.kemendagri.go.id, sscasn.bkn.go.id)
+#   tokens        lowercase brand tokens a lookalike would use, comma-separated; written by hand per brand
+#   evidence_url  (- for family brands) page that shows the domain belongs to the brand (own page fetched, or Google Play listing whose developer-website field names the domain, or another official page that links to it)
+#   evidence_note what was observed on 2026-11-29
+#   confidence    high = .go.id government body's own page fetched with its name in the content, or the brand's own page and a Google Play listing both name the domain; medium = one source only (own site, or Play listing, or a link from another official page); unknown = domain not established
+# Domains are registrable domains; hosts under them (ib., internetbanking., m.) belong to the same row. link.dana.id (DANA Kaget links) is covered by dana.id.
+# Verifier edits 2026-11-29 (see VERIFICATION.md): all 88 domains were re-checked against a second source that the collector did not use: the organisation named in the site's own TLS certificate (read with openssl), Wikidata official-website statements (https://www.wikidata.org, CC0 1.0), Apple App Store listings (seller name and seller URL from https://itunes.apple.com/search, read only), and links or redirects from a host already confirmed. None was removed. brand-0086 lost the token "kai access" (it held a space); the two family rows got "-" in evidence_url.
+# Open for a human: several tokens are ordinary words or place names (mega, jet, bi, bea, blu, pos, kai, tri, xl, axis, dana, jago, lion, ninja, allo, raya, octo, bima, lampung, banten, jambi, jatim, jateng, sumut, kalbar, nagari). Under the plan's whole-token rule they hit 79 of the Majestic top 100,000 domains; VERIFICATION.md has the counts. Sister domains of the same brands in other countries (shopee.vn, lazada.co.th, hsbc.com) are not listed and would warn as "brand under a different ending".
+id	brand	sector	domain	tokens	evidence_url	evidence_note	confidence
+brand-0001	BCA	bank	bca.co.id	bca,klikbca,mybca	https://www.bca.co.id/id/individu	Play com.bca lists http://www.bca.co.id	high
+brand-0002	BCA	bank	klikbca.com	bca,klikbca	https://www.klikbca.com/	title 'Internet Banking - KlikBCA'; also linked from bca.co.id page	high
+brand-0003	BCA	bank	bca.id	bca	https://www.bca.co.id/id/individu	bca.co.id page links https://bca.id/ (promo menu); short alias, ownership shown only by this link	medium
+brand-0004	BRI	bank	bri.co.id	bri,brimo,ibank	https://play.google.com/store/apps/details?id=id.co.bri.brimo	Play listing id.co.bri.brimo (BRImo) lists https://bri.co.id/; own site answers 302/403 to curl so its content was not read	medium
+brand-0005	BNI	bank	bni.co.id	bni	https://play.google.com/store/apps/details?id=src.com.bni	Play listing src.com.bni (BNI Mobile Banking) links www.bni.co.id; own site is behind a bot wall so its content was not read	medium
+brand-0006	Mandiri	bank	bankmandiri.co.id	mandiri,livin,bankmandiri	https://www.bankmandiri.co.id/	Play id.bmri.livin links bankmandiri.co.id pages	high
+brand-0007	BTN	bank	btn.co.id	btn,bankbtn	https://play.google.com/store/apps/details?id=id.co.btn.mobilebanking.android	Play listing lists https://www.btn.co.id/; own site is behind a bot wall	medium
+brand-0008	BSI	bank	bankbsi.co.id	bsi,bankbsi	https://play.google.com/store/apps/details?id=com.bsm.activity2	Play listing lists https://www.bankbsi.co.id; own site is behind a bot wall	medium
+brand-0009	CIMB Niaga	bank	cimbniaga.co.id	cimb,cimbniaga,octo	https://www.cimbniaga.co.id/id/home/welcome	title 'CIMB Niaga - Layanan Perbankan Digital & Bisnis'	medium
+brand-0010	Permata	bank	permatabank.com	permata,permatabank	https://play.google.com/store/apps/details?id=net.myinfosys.PermataMobileX	Play listing lists http://www.permatabank.com; own site returns 403	medium
+brand-0011	Danamon	bank	danamon.co.id	danamon	https://www.danamon.co.id/	title 'Bank Danamon - Tumbuh Bersama Danamon Group'	medium
+brand-0012	OCBC	bank	ocbc.id	ocbc,ocbcnisp	https://www.ocbc.id/id	title 'Terus Bersama Melaju Jauh | OCBC'	medium
+brand-0013	Bank Jago	bank	jago.com	jago	https://play.google.com/store/apps/details?id=com.jago.digitalBanking	Play listing lists https://jago.com/; own site answers with a Cloudflare challenge	medium
+brand-0014	SeaBank	bank	seabank.co.id	seabank	https://www.seabank.co.id/	title 'Simple, Untung, untuk Semua | PT Bank Seabank Indonesia'	medium
+brand-0015	Jenius BTPN	bank	jenius.com	jenius,btpn	https://www.jenius.com/	title 'Jenius'; page body names btpn	medium
+brand-0016	Bank Mega	bank	bankmega.com	mega,bankmega	https://bankmega.com/id/	title 'Bank Mega - Keuntungan Sepanjang Masa'	medium
+brand-0017	Bank Jatim	bank	bankjatim.co.id	jatim,bankjatim	https://bankjatim.co.id/	title 'Home | Bank Jatim'	medium
+brand-0018	Bank Jateng	bank	bankjateng.co.id	jateng,bankjateng	https://bankjateng.co.id/	title 'Bank Jateng - Banknya Orang Jawa Tengah'	medium
+brand-0019	Bank Nagari	bank	banknagari.co.id	nagari,banknagari	https://banknagari.co.id/	title 'Bank Nagari - PT. Bank Nagari'	medium
+brand-0020	Bank Sumut	bank	banksumut.co.id	sumut,banksumut	https://www.banksumut.co.id/	title 'Bank Sumut - PT. Bank Pembangunan Daerah Sumatera Utara'	medium
+brand-0021	Bank Kaltimtara	bank	bankaltimtara.co.id	kaltimtara,bankaltimtara	https://www.bankaltimtara.co.id/id	title 'Bankaltimtara - Bank Pembangunan Daerah Kalimantan Timur & Kalimantan Utara'	medium
+brand-0022	BPD Bali	bank	bpdbali.co.id	bpdbali	https://www.bpdbali.co.id/	title 'PT Bank Pembangunan Daerah Bali'	medium
+brand-0023	Bank Lampung	bank	banklampung.co.id	lampung,banklampung	https://www.banklampung.co.id/	title 'Bank Lampung'	medium
+brand-0024	Bank Kalbar	bank	bankkalbar.co.id	kalbar,bankkalbar	https://bankkalbar.co.id/	title 'Selamat Datang Di Website Bank Kalbar'	medium
+brand-0025	Bank Banten	bank	bankbanten.co.id	banten,bankbanten	https://www.bankbanten.co.id/	title 'Bank Banten | Bank Pembangunan Daerah Banten | BPD Banten'	medium
+brand-0026	Bank Jambi	bank	bankjambi.co.id	jambi,bankjambi	https://bankjambi.co.id/	title 'Bank Jambi'	medium
+brand-0027	Bank Raya	bank	bankraya.co.id	raya,bankraya	https://bankraya.co.id/	title 'Bank Raya'	medium
+brand-0028	HSBC Indonesia	bank	hsbc.co.id	hsbc	https://www.hsbc.co.id/	title 'Beranda | Personal & Online Banking - HSBC Indonesia'	medium
+brand-0029	Allo Bank	bank	allobank.com	allo,allobank	https://allobank.com/	title 'Allobank | All for One, One for All'	medium
+brand-0030	blu by BCA Digital	bank	blubybcadigital.id	blu,bcadigital	https://blubybcadigital.id/	title 'blu | Mulai Langkahmu'	medium
+brand-0031	Bank Sinarmas	bank	banksinarmas.com	sinarmas,banksinarmas	https://banksinarmas.com/	title 'Bank Sinarmas - Welcome to Online Banking Information'	medium
+brand-0032	DANA	e-wallet	dana.id	dana,danakaget	https://play.google.com/store/apps/details?id=id.dana	Play listing id.dana lists https://www.dana.id; link.dana.id (DANA Kaget links) answers 301 to m.dana.id, a host of the same domain; own site did not return a page to curl	medium
+brand-0033	OVO	e-wallet	ovo.id	ovo	https://ovo.id/	title 'OVO | Join the rOVOlution in Payment, Points & Priority!'	medium
+brand-0034	GoPay	e-wallet	gopay.co.id	gopay	https://gopay.co.id/	title 'GoPay - Aplikasi Ringan untuk Transfer & Bayar'	medium
+brand-0035	Gojek	e-wallet	gojek.com	gojek	https://www.gojek.com/en-id	title 'Gojek Super App'	medium
+brand-0036	ShopeePay	e-wallet	shopeepay.co.id	shopeepay	https://shopeepay.co.id/	title 'ShopeePay App | Aplikasi E-wallet #1 Belanja Online'	medium
+brand-0037	LinkAja	e-wallet	linkaja.id	linkaja	https://linkaja.id/	title 'Semua kebutuhan pembayaran, dalam satu aplikasi - LinkAja'	medium
+brand-0038	Akulaku	e-wallet	akulaku.com	akulaku	https://www.akulaku.com/	title 'Belanja dengan Mudah: Pembayaran Cicilan dan Pinjaman Tunai | Akulaku'	medium
+brand-0039	Kredivo	e-wallet	kredivo.id	kredivo	https://kredivo.id/	title 'Kredivo Paylater - Cicilan 0% hingga 24 Bulan - Kredivo'; kredivo.com redirects here	medium
+brand-0040	Kredivo	e-wallet	kredivo.com	kredivo	https://kredivo.com/	kredivo.com answers with a redirect to kredivo.id; ownership of the old domain shown only by that redirect	medium
+brand-0041	Shopee	marketplace	shopee.co.id	shopee	https://shopee.co.id/	page body names shopee; shopee.com redirects here	medium
+brand-0042	Tokopedia	marketplace	tokopedia.com	tokopedia,tokped	https://www.tokopedia.com/	title 'Situs Jual Beli Online Terlengkap, Mudah & Aman | Tokopedia'	medium
+brand-0043	Tokopedia	marketplace	tokopedia.link	tokopedia,tokped	https://www.tokopedia.com/	tokopedia.com page config uses https://tokopedia.link/ links; short link domain, evidence is that page only	medium
+brand-0044	Lazada	marketplace	lazada.co.id	lazada	https://www.lazada.co.id/	title 'Lazada Indonesia | Toko Online, Diskon Terbaik Setiap Hari'	medium
+brand-0045	Bukalapak	marketplace	bukalapak.com	bukalapak	https://www.bukalapak.com/	title 'Situs Belanja Online dan Jual Beli Mudah Terpercaya | Bukalapak'	medium
+brand-0046	Blibli	marketplace	blibli.com	blibli	https://www.blibli.com/	title 'Online Mall Blibli, Belanja Online Aman, Nyaman & Terpercaya!' (served with HTTP 403 to curl)	medium
+brand-0047	TikTok Shop	marketplace	tiktok.com	tiktok,tiktokshop	https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically	Play listing lists https://www.tiktok.com/; own site shows a security check to curl	medium
+brand-0048	JNE	courier	jne.co.id	jne	https://jne.co.id/	title 'JNE Menyambung Kebahagiaan Dari Generasi ke Generasi'	medium
+brand-0049	J&T Express	courier	jet.co.id	jnt,jet	https://jet.co.id/	title 'J&T Express Indonesia'	medium
+brand-0050	SiCepat	courier	sicepat.com	sicepat	https://www.sicepat.com/	title 'SiCepat | Layanan Kirim Paket Ekspres No.1 di Indonesia'	medium
+brand-0051	AnterAja	courier	anteraja.id	anteraja	https://anteraja.id/	title 'Anteraja: Berani Kirim, Berani Jamin!'	medium
+brand-0052	Pos Indonesia	courier	posindonesia.co.id	posindonesia,pos	https://www.posindonesia.co.id/id	title 'Pos Indonesia'	medium
+brand-0053	Ninja Xpress	courier	ninjaxpress.co	ninja,ninjaxpress	https://www.ninjaxpress.co/id-id	title 'Layanan Pengiriman Barang | Ninja Xpress Indonesia'	medium
+brand-0054	Lion Parcel	courier	lionparcel.com	lionparcel,lion	https://lionparcel.com/	title 'Lion Parcel Jasa Pengiriman Paket Kecil dan Besar yang Bisa COD Ongkir'	medium
+brand-0055	Telkomsel	telco	telkomsel.com	telkomsel,mytelkomsel	https://www.telkomsel.com/	title 'Beranda | Telkomsel'	medium
+brand-0056	Telkom Indonesia	telco	telkom.co.id	telkom,indihome	https://www.telkom.co.id/	title 'Elevating Your Future | Telkom Indonesia'	medium
+brand-0057	Indosat	telco	im3.id	indosat,im3,ooredoo	https://im3.id/portal/id/indexpersonal	title 'IM3: Paket Data, Isi Pulsa & Provider Internet Terbaik'; indosatooredoo.com redirects here	medium
+brand-0058	XL Axiata	telco	xl.co.id	xl,myxl	https://www.xl.co.id/	title 'XL Prabayar: Beli Kartu Perdana & Paket Internet XL Disini!'	medium
+brand-0059	XLSMART	telco	xlsmart.co.id	xlsmart,xl,axis	https://www.xlsmart.co.id/id	title 'XLSMART - Telekomunikasi & Digital Indonesia'; linked from both xl.co.id and axis.co.id pages	medium
+brand-0060	Axis	telco	axis.co.id	axis	https://www.axis.co.id/	title 'AXIS - Penyedia Layanan Internet Paling Hemat'	medium
+brand-0061	Tri	telco	tri.co.id	tri,bima	https://tri.co.id/	title 'Tri Indonesia'	medium
+brand-0062	Smartfren	telco	smartfren.com	smartfren	https://www.smartfren.com/	title 'Beli Kartu Perdana, eSIM dan Paket Internet'; page body names smartfren	medium
+brand-0063	DJP Pajak	government	pajak.go.id	djp,pajak	https://pajak.go.id/id	title 'Portal Informasi Pajak Indonesia | Direktorat Jenderal Pajak'	high
+brand-0064	Coretax DJP	government	coretaxdjp.pajak.go.id	coretax,djp,pajak	https://coretaxdjp.pajak.go.id/	title 'Coretax - Sistem Inti Administrasi Perpajakan'	high
+brand-0065	Kemenkeu	government	kemenkeu.go.id	kemenkeu	https://www.kemenkeu.go.id/	title 'Kementerian Keuangan Republik Indonesia'	high
+brand-0066	Kemensos	government	kemensos.go.id	kemensos,bansos	https://kemensos.go.id/	title 'Kementerian Sosial Republik Indonesia'	high
+brand-0067	Kemensos Cek Bansos	government	cekbansos.kemensos.go.id	cekbansos,kemensos,bansos	https://cekbansos.kemensos.go.id/	title 'Cek Bansos Kemensos'	high
+brand-0068	BPJS Kesehatan	government	bpjs-kesehatan.go.id	bpjs,jkn	https://bpjs-kesehatan.go.id/	title 'BPJS Kesehatan'	high
+brand-0069	BPJS Ketenagakerjaan	government	bpjsketenagakerjaan.go.id	bpjs,bpjstk,jmo	https://www.bpjsketenagakerjaan.go.id/	title 'Program Jaminan Sosial Tenaga Kerja - BPJS Ketenagakerjaan'	high
+brand-0070	OJK	government	ojk.go.id	ojk	https://ojk.go.id/Default.aspx	title 'Portal OJK'	high
+brand-0071	Bank Indonesia	government	bi.go.id	bi,bankindonesia	https://www.bi.go.id/id	page fetched with a cookie jar; HTTP 200 at www.bi.go.id/id/default.aspx	high
+brand-0072	Komdigi	government	komdigi.go.id	komdigi,kominfo	https://kai.id/	komdigi.go.id is linked from the kai.id and kemensos.go.id pages; own site returns 403 to curl	medium
+brand-0073	Kemendagri	government	kemendagri.go.id	kemendagri	https://kemendagri.go.id/	title 'Kementerian Dalam Negeri Republik Indonesia'	high
+brand-0074	Dukcapil	government	dukcapil.kemendagri.go.id	dukcapil,kemendagri	https://dukcapil.kemendagri.go.id/	title 'DITJEN DUKCAPIL KEMENDAGRI'	high
+brand-0075	Imigrasi	government	imigrasi.go.id	imigrasi	https://imigrasi.go.id/	title 'Direktorat Jenderal Imigrasi'	high
+brand-0076	BKN	government	bkn.go.id	bkn,cpns	https://www.bkn.go.id/	title 'Home - Badan Kepegawaian Negara (BKN RI)'	high
+brand-0077	SSCASN BKN	government	sscasn.bkn.go.id	sscasn,bkn,cpns	https://sscasn.bkn.go.id/	title 'SSCASN - Sistem Seleksi Calon Aparatur Sipil Negara'	high
+brand-0078	Kemnaker	government	kemnaker.go.id	kemnaker	https://kemnaker.go.id/	title 'Beranda : Kementerian Ketenagakerjaan RI'	high
+brand-0079	Kemenag	government	kemenag.go.id	kemenag	https://kemenag.go.id/	title 'Kementerian Agama Republik Indonesia'	high
+brand-0080	Kemlu	government	kemlu.go.id	kemlu	https://kemlu.go.id/	title 'Portal Kemlu'	high
+brand-0081	Bea Cukai	government	beacukai.go.id	beacukai,bea,cukai	https://beacukai.go.id/	title 'Situs Resmi Direktorat Jenderal Bea dan Cukai'	high
+brand-0082	Kemendikdasmen	government	kemendikdasmen.go.id	kemendikdasmen	https://www.kemendikdasmen.go.id/	title 'Home | Kemendikdasmen'	high
+brand-0083	PLN	utility	pln.co.id	pln,plnmobile	https://www.pln.co.id/main	title 'Home - PT PLN (Persero)'	medium
+brand-0084	Pertamina	utility	pertamina.com	pertamina	https://pertamina.com/	title 'Home | PT Pertamina (Persero)'	medium
+brand-0085	MyPertamina	utility	mypertamina.id	mypertamina,pertamina	https://mypertamina.id/	title 'MyPertamina | Energi untuk Negeri'	medium
+brand-0086	KAI	utility	kai.id	kai	https://www.kai.id/	title 'Home Page'	medium
+brand-0087	Traveloka	travel	traveloka.com	traveloka	https://www.traveloka.com/en-en	title 'Traveloka | Flights, Hotels & Attractions'	medium
+brand-0088	Tiket.com	travel	tiket.com	tiket	https://www.tiket.com/en-id	title "tiket.com - One App for Your Holiday Needs"	medium
+brand-0089	Sndirian	family	TBD	sndirian	-	domain is an open question; not guessed	unknown
+brand-0090	Sgap	family	TBD	sgap	-	domain is an open question; not guessed	unknown

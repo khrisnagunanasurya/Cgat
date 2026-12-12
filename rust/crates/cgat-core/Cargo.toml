@@ -1,0 +1,17 @@
+[package]
+name = "cgat-core"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+url.workspace = true
+idna_adapter.workspace = true # only pins the back end; never used directly
+
+[lints]
+workspace = true
+
+[[test]]
+name = "it"
+path = "tests/it/main.rs"

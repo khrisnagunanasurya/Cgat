@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Cgat</string>
+    <string name="home_tagline">Cgat checks a link before you open it.</string>
+    <string name="severity_caution">Caution · Cgat</string>
+    <string name="severity_danger">Dangerous · Cgat</string>
+    <string name="action_dont_open">Don't open</string>
+    <string name="action_close">Close</string>
+    <string name="checked_on_phone">Checked on this phone by Cgat</string>
+    <string name="warning_cant_check_title">Cgat can't read this link</string>
+    <string name="warning_cant_check_body">This link wasn't checked, so it wasn't opened.</string>
+    <string name="warning_cant_check_advice">If you're sure the link is safe, copy it and open it yourself in a browser.</string>
+    <string name="warning_copy_link">Copy link</string>
+    <string name="warning_link_copied">Link copied</string>
+    <string name="blocked_title">Cgat blocked this link</string>
+    <string name="blocked_broken_xn_body">Its address is written in a broken form that no real site uses. This link was not opened.</string>
+    <string name="blocked_dont_forward">Don't forward the message that has this link.</string>
+</resources>

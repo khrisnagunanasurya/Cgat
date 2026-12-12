@@ -1,0 +1,14 @@
+appId: id.sndirian.cgat
+name: "E2E-02 A link Cgat can't check ends on the warning, with Copy link and no Open anyway"
+tags: [router, warning]
+---
+- openLink: https://example.com/e2e-02
+- assertVisible: "Hati-hati · Cgat"
+- assertVisible: "Cgat tidak bisa membaca link ini"
+- assertVisible: "Link ini tidak dicek, jadi tidak dibuka."
+- assertVisible: "Kalau kamu yakin linknya aman, salin lalu buka sendiri di browser."
+- assertVisible: "Jangan buka"
+- assertVisible: "Salin link"
+- assertNotVisible: "(?i).*(tetap buka|buka saja|open anyway).*" # SEC-3
+- waitForAnimationToEnd
+- takeScreenshot: e2e02-cant-check

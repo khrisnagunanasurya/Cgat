@@ -1,0 +1,8 @@
+appId: id.sndirian.cgat
+name: "E2E-01 Home opens from the launcher"
+tags: [home]
+---
+# No clearState: it also wipes the app language the script set (doc 14, E2E-4).
+- launchApp
+- assertVisible: "Cgat"
+- assertVisible: "Cgat memeriksa link sebelum kamu membukanya."

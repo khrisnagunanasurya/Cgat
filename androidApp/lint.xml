@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Named disables only, each with its reason (QA-1). -->
+<lint>
+    <!-- Versions are pinned in libs.versions.toml and move on purpose (BUILD-7). -->
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <!-- Release ships the two ARM libraries only; x86_64 is for emulators (RUST-10). -->
+    <issue id="ChromeOsAbiSupport" severity="ignore" />
+    <!-- The launcher icon is still the template's; the redesign replaces it. Remove this line then. -->
+    <issue id="MonochromeLauncherIcon" severity="ignore" />
+</lint>

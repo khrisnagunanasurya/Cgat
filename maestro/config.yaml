@@ -1,0 +1,3 @@
+# Workspace for _tools/e2e.sh. Flows and their ids are listed in _shared/14-end-to-end-flows.md.
+flows:
+  - "flows/*"

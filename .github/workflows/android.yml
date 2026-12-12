@@ -1,0 +1,60 @@
+name: Android checks
+
+# Host checks only: no emulator, no device tests (QA-17).
+# "android" is a required check, so it runs on every PR and skips its work when nothing relevant changed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    name: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # a PR merge commit and its base parent
+      - name: Find relevant changes
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=HEAD^1
+          elif git fetch --no-tags --depth=1 origin "$BEFORE"; then
+            base=$BEFORE
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT" # first push or unreachable before-sha: check everything
+            exit 0
+          fi
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed"
+          # Everything except rust/**, _shared/** and **.md.
+          if grep -qvE '^(rust|_shared)/|\.md$' "$RUNNER_TEMP/changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      # A changed gradle-wrapper.jar always trips the gate above, so a swapped jar never skips this.
+      - if: steps.changes.outputs.run == 'true'
+        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - if: steps.changes.outputs.run == 'true'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      # None of these checks reads the native library, so the runner installs neither cargo-ndk nor the NDK.
+      - if: steps.changes.outputs.run == 'true'
+        run: >
+          ./gradlew checkBannedCalls :androidApp:checkDeniedDependencies :androidApp:checkManifest
+          :androidApp:lintRelease :shared:testAndroidHostTest :androidApp:testDebugUnitTest -x :engine:cargoNdk

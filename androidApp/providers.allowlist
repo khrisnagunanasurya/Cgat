@@ -1,0 +1,2 @@
+androidx.startup.InitializationProvider
+org.jetbrains.compose.resources.AndroidContextProvider

@@ -1,0 +1,12 @@
+appId: id.sndirian.cgat
+name: "E2E-09 The warning stays light and readable in dark mode"
+tags: [warning, look]
+onFlowComplete:
+  - setDarkMode: disabled
+---
+- setDarkMode: enabled
+- openLink: https://example.com/e2e-09
+- assertVisible: "Cgat tidak bisa membaca link ini"
+- waitForAnimationToEnd
+# The theme is light only until the owner decides on dark (doc 09): the shot shows dark status bar icons on the light header.
+- takeScreenshot: e2e09-cant-check-dark

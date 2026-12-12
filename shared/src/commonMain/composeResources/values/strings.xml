@@ -1,0 +1,18 @@
+<!-- Indonesian, the default language (UI-6). Every string here has a twin in values-en/. -->
+<resources>
+    <string name="app_name">Cgat</string>
+    <string name="home_tagline">Cgat memeriksa link sebelum kamu membukanya.</string>
+    <string name="severity_caution">Hati-hati · Cgat</string>
+    <string name="severity_danger">Berbahaya · Cgat</string>
+    <string name="action_dont_open">Jangan buka</string>
+    <string name="action_close">Tutup</string>
+    <string name="checked_on_phone">Dicek di HP ini oleh Cgat</string>
+    <string name="warning_cant_check_title">Cgat tidak bisa membaca link ini</string>
+    <string name="warning_cant_check_body">Link ini tidak dicek, jadi tidak dibuka.</string>
+    <string name="warning_cant_check_advice">Kalau kamu yakin linknya aman, salin lalu buka sendiri di browser.</string>
+    <string name="warning_copy_link">Salin link</string>
+    <string name="warning_link_copied">Link disalin</string>
+    <string name="blocked_title">Cgat memblokir link ini</string>
+    <string name="blocked_broken_xn_body">Alamat situsnya ditulis dalam bentuk rusak yang tidak dipakai situs asli. Link ini tidak dibuka.</string>
+    <string name="blocked_dont_forward">Jangan teruskan pesan yang berisi link ini.</string>
+</resources>

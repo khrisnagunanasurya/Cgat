@@ -1,0 +1,70 @@
+name: Laporan bug / Bug report
+description: Ada yang rusak di Cgat. / Something in Cgat is broken.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issue ini publik. Jangan tempel link yang kamu buka atau yang dicek Cgat**, dan jangan tulis data pribadi. Kalau Cgat salah menilai sebuah link, pakai formulir "Wrong verdict". Celah keamanan dilaporkan secara privat, lihat [SECURITY.md](https://github.com/khrisnagunanasurya/Cgat/blob/main/SECURITY.md).
+
+        **This issue is public. Don't paste the link you opened or that Cgat checked**, and don't include personal data. If Cgat judged a link wrongly, use the "Wrong verdict" form instead. Report vulnerabilities privately, as [SECURITY.md](https://github.com/khrisnagunanasurya/Cgat/blob/main/SECURITY.md) says.
+  - type: input
+    id: version
+    attributes:
+      label: Versi Cgat atau commit / Cgat version or commit
+      placeholder: 0.1.0, atau/or a1b2c3d
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Versi Android / Android version
+      placeholder: Android 14
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: HP / Phone
+      placeholder: Merek dan model / Make and model
+    validations:
+      required: false
+  - type: input
+    id: browser
+    attributes:
+      label: Browser yang biasa kamu pakai / Your usual browser
+      placeholder: Chrome
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah-langkah / Steps to reproduce
+      description: Tanpa link asli. / No real links.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Yang seharusnya terjadi / What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Yang terjadi / What happened
+      description: Tangkapan layar boleh, asal tidak ada link atau data pribadi. / Screenshots are fine if they show no link or personal data.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Sebelum kirim / Before you send
+      options:
+        - label: Aku sudah mencari issue yang sama. / I searched for an existing issue.
+          required: true
+        - label: Laporan ini tidak berisi link lengkap atau data pribadi. / This report contains no full link and no personal data.
+          required: true

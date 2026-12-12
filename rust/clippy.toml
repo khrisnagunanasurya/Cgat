@@ -1,0 +1,4 @@
+disallowed-methods = [
+    # It resolves the host over DNS. The engine does no I/O (RUST-2, TEST-9).
+    { path = "url::Url::socket_addrs", reason = "DNS lookup; the engine does no I/O (RUST-2)" },
+]

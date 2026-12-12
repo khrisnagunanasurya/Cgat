@@ -1,0 +1,81 @@
+name: Rust checks
+
+# "rust" is a required check, so it runs on every PR and skips its work when nothing relevant changed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rust:
+    name: rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # a PR merge commit and its base parent
+      - name: Find relevant changes
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=HEAD^1
+          elif git fetch --no-tags --depth=1 origin "$BEFORE"; then
+            base=$BEFORE
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT" # first push or unreachable before-sha: check everything
+            exit 0
+          fi
+          git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed"
+          # Only rust/** and this workflow.
+          if grep -qE '^rust/|^\.github/workflows/rust\.yml$' "$RUNNER_TEMP/changed"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changes.outputs.run == 'true'
+        run: rustup toolchain install # the pin in rust-toolchain.toml
+      - if: steps.changes.outputs.run == 'true'
+        run: cargo fmt --all --check
+      - if: steps.changes.outputs.run == 'true'
+        run: cargo clippy --locked --all-targets -- -D warnings
+      # The JNI shim compiles for Android only; checking it needs no NDK.
+      - if: steps.changes.outputs.run == 'true'
+        run: cargo clippy --locked --target aarch64-linux-android -p cgat-ffi -- -D warnings
+      - if: steps.changes.outputs.run == 'true'
+        run: cargo test --locked
+      # Corpus format and scrub check, text only (TEST-9). -I ignores PYTHONDONTWRITEBYTECODE, so -B keeps the .pyc out.
+      - name: Check the test corpus
+        if: steps.changes.outputs.run == 'true'
+        working-directory: rust/testdata/engine
+        run: python3 -I -B scripts/verify/check1_format.py
+      # Crate audits (RUST-19). Release binaries pinned by SHA-256 take seconds; building them takes minutes.
+      - name: Install cargo-deny 0.22.2 and cargo-vet 0.10.3
+        if: steps.changes.outputs.run == 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLO https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.2/cargo-deny-0.22.2-x86_64-unknown-linux-musl.tar.gz
+          curl -fsSLO https://github.com/mozilla/cargo-vet/releases/download/v0.10.3/cargo-vet-x86_64-unknown-linux-gnu.tar.xz
+          sha256sum -c <<'EOF'
+          9f831cfb5d03a5093c0810091a7bd3b5e4724a1288cbe5718d8ce8cef2590adf  cargo-deny-0.22.2-x86_64-unknown-linux-musl.tar.gz
+          e83878b80913fbe43629c28768e14ab51f4e86a4ba8f9dd08cc25b8dbc503c19  cargo-vet-x86_64-unknown-linux-gnu.tar.xz
+          EOF
+          tar xzf cargo-deny-0.22.2-x86_64-unknown-linux-musl.tar.gz --strip-components=1 -C ~/.cargo/bin cargo-deny-0.22.2-x86_64-unknown-linux-musl/cargo-deny
+          tar xJf cargo-vet-x86_64-unknown-linux-gnu.tar.xz --strip-components=1 -C ~/.cargo/bin cargo-vet-x86_64-unknown-linux-gnu/cargo-vet
+      - if: steps.changes.outputs.run == 'true'
+        run: cargo deny --locked check
+      - if: steps.changes.outputs.run == 'true'
+        run: cargo vet --locked

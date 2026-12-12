@@ -1,0 +1,18 @@
+appId: id.sndirian.cgat
+name: "E2E-06 A second link replaces a warning left behind Home"
+tags: [router, warning]
+---
+- openLink: https://example.com/e2e-06-first
+- assertVisible: "Cgat tidak bisa membaca link ini"
+- pressKey: Home
+# Home in front, so Back has a known place to land.
+- launchApp:
+    stopApp: false
+- assertVisible: "Cgat memeriksa link sebelum kamu membukanya."
+- openLink: https://example.com/e2e-06-second
+- assertVisible: "Cgat tidak bisa membaca link ini"
+# SEC-9: one Back reaches home, because no older warning waits underneath. A warning shows no address,
+# so which link it holds is checked by RouterActivityTest.aSecondLinkReplacesAnOpenWarning, not here.
+- back
+- assertVisible: "Cgat memeriksa link sebelum kamu membukanya."
+- assertNotVisible: "Cgat tidak bisa membaca link ini"

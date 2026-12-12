@@ -1,0 +1,64 @@
+name: Salah penilaian / Wrong verdict
+description: Cgat memperingatkan situs yang aman, atau meloloskan penipuan. / Cgat warned about a safe site, or let a scam through.
+labels: ["wrong-verdict"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Issue ini publik, semua orang bisa membacanya.** Tulis domainnya saja, dengan titik diberi tanda kurung: `contoh[.]com`. Jangan pernah tempel link lengkap. Link dari pesan asli bisa berisi nama, nomor HP, token reset password, kode OTP atau data pembayaran. Kami membaca domain ini sebagai teks saja dan tidak membukanya.
+
+        **This issue is public, anyone can read it.** Write the domain only, with the dots in brackets: `contoh[.]com`. Never paste the full link. A link from a real message can carry a name, a phone number, a password-reset token, a one-time code or payment details. We read the domain as text only and never open it.
+  - type: dropdown
+    id: shown
+    attributes:
+      label: Apa yang ditampilkan Cgat? / What did Cgat show?
+      options:
+        - Diblokir (Berbahaya) / Blocked (Dangerous)
+        - Peringatan (Hati-hati) / Warning (Caution)
+        - Tidak bisa dicek / Can't check
+        - Tidak ada peringatan, link langsung dibuka / No warning, the link opened
+    validations:
+      required: true
+  - type: dropdown
+    id: expected
+    attributes:
+      label: Seharusnya apa? / What should it have shown?
+      options:
+        - Aman, langsung dibuka / Safe, open it
+        - Peringatan (Hati-hati) / Warning (Caution)
+        - Diblokir (Berbahaya) / Blocked (Dangerous)
+    validations:
+      required: true
+  - type: input
+    id: domain
+    attributes:
+      label: Domain, dengan tanda kurung / Domain, with brackets
+      description: Domain saja, tanpa https://, path atau tanda tanya. / The domain only, with no https://, path or query.
+      placeholder: contoh[.]com
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Kenapa menurutmu begitu? / Why do you think so?
+      placeholder: |
+        Ini situs resmi bank X. / This is bank X's official site.
+        Link ini datang lewat SMS yang mengaku dari kurir. / The link came in an SMS claiming to be from a courier.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versi Cgat atau commit / Cgat version or commit
+      placeholder: 0.1.0, atau/or a1b2c3d
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Sebelum kirim / Before you send
+      options:
+        - label: Aku hanya menulis domain dengan tanda kurung, bukan link lengkap. / I wrote only the domain with brackets, not the full link.
+          required: true
+        - label: Laporan ini tidak berisi data pribadi, termasuk isi pesan yang aku terima. / This report contains no personal data, including the text of the message I got.
+          required: true

@@ -1,0 +1,21 @@
+appId: id.sndirian.cgat
+name: "E2E-14 A host with a broken xn-- label is blocked"
+tags: [router, blocked]
+---
+# Home first, so Tutup has a known place to land.
+- launchApp
+- assertVisible: "Cgat memeriksa link sebelum kamu membukanya."
+# xn--a is not valid Punycode (TEST-3); example.com is reserved (E2E-2).
+- openLink: https://xn--a.example.com/e2e-14
+- assertVisible: "Berbahaya · Cgat"
+- assertVisible: "Cgat memblokir link ini"
+- assertVisible: "Jangan teruskan pesan yang berisi link ini."
+- assertVisible: "Dicek di HP ini oleh Cgat"
+# Nothing on the block screen opens or copies the link (SEC-3).
+- assertNotVisible: "Salin link"
+- assertNotVisible: "(?i).*(tetap buka|buka saja|open anyway).*"
+- waitForAnimationToEnd
+- takeScreenshot: e2e14-blocked
+- tapOn: "Tutup"
+- assertVisible: "Cgat memeriksa link sebelum kamu membukanya."
+- assertNotVisible: "Cgat memblokir link ini"
